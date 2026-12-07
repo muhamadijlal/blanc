@@ -20,10 +20,8 @@ function Slider({ seeds, group, open }: { seeds: number[]; group: string; open: 
           </div>
         ))}
       </div>
-      <div className="mt-3 flex gap-2">
-        <Button onClick={() => move(-1)} variant="outline" size="icon-sm" aria-label="Sebelumnya"><ChevronLeft className="size-4" /></Button>
-        <Button onClick={() => move(1)} variant="outline" size="icon-sm" aria-label="Berikutnya"><ChevronRight className="size-4" /></Button>
-      </div>
+      <Button onClick={() => move(-1)} variant="outline" size="icon" className="absolute left-3 top-1/2 size-10 -translate-y-1/2 rounded-full border-white/70 bg-white/90 shadow-md backdrop-blur hover:bg-white" aria-label="Sebelumnya"><ChevronLeft className="size-5" /></Button>
+      <Button onClick={() => move(1)} variant="outline" size="icon" className="absolute right-3 top-1/2 size-10 -translate-y-1/2 rounded-full border-white/70 bg-white/90 shadow-md backdrop-blur hover:bg-white" aria-label="Berikutnya"><ChevronRight className="size-5" /></Button>
     </div>
   );
 }

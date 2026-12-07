@@ -1,156 +1,187 @@
-# Blanc
+<div align="center">
 
-> Tulisan di atas kanvas putih.
+![Blanc, blog pribadi bertema kanvas putih](docs/cover.png)
 
-Blanc adalah platform blog pribadi: situs pembaca publik dan dasbor admin **Blanc Studio** dengan editor blok bergaya Notion. Proyek ini **UI saja** (data dummy, tanpa backend), siap dipakai sebagai fondasi atau dihubungkan ke API sendiri.
+# Blanc — Blog Pribadi
 
-**Versi:** 0.1.0 · **Lisensi:** pribadi · **Bahasa antarmuka:** Indonesia
+**Tulisan di atas kanvas putih.**
+Platform blog pribadi dengan situs pembaca yang tenang dan dasbor *Blanc Studio* berisi editor blok bergaya Notion. UI saja: data dummy, tanpa backend.
 
-## Fitur
+![Versi](https://img.shields.io/badge/versi-0.1.0-0a0a0a?style=for-the-badge&labelColor=404040)
+![React](https://img.shields.io/badge/React-19-61dafb?style=for-the-badge&logo=react&logoColor=white&labelColor=0a0a0a)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38bdf8?style=for-the-badge&logo=tailwindcss&logoColor=white&labelColor=0a0a0a)
+![Tiptap](https://img.shields.io/badge/Tiptap-2-0a0a0a?style=for-the-badge&labelColor=404040)
+![Vite](https://img.shields.io/badge/Vite-6-a78bfa?style=for-the-badge&logo=vite&logoColor=white&labelColor=0a0a0a)
+![Bahasa](https://img.shields.io/badge/bahasa-Indonesia-e11d48?style=for-the-badge&labelColor=0a0a0a)
 
-**Situs publik**
-- Beranda dengan hero, grid asimetris, daftar "Paling banyak dibaca", dan banyak slot iklan.
-- Halaman artikel 3 kolom (penulis, isi, daftar isi aktif), progress baca, referensi, artikel terkait.
-- Pencarian cepat (Ctrl K) berbasis Fuse.js, filter kategori, tiga template artikel (klasik, hero, split).
-- Gambar sampul dan ilustrasi dihasilkan secara generatif (SVG deterministik per seed), tanpa aset eksternal.
+[![Deploy dengan Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmuhamadijlal%2Fblanc)
 
-**Blanc Studio (admin)**
-- Dasbor, statistik (grafik dengan sumbu X/Y), kategori, iklan, profil, dan pengaturan (termasuk interval simpan otomatis).
-- Tabel artikel bergaya DataTable: checkbox, sortir, aksi massal, pagination, badge status berwarna.
-- Editor Tiptap: slash menu, handle blok seret, toolbar kanvas, callout, galeri, slider, embed, referensi, blok kode berwarna ala VS Code, simpan otomatis setelah idle, pratinjau desktop/mobile.
+</div>
+
+---
+
+## Sorotan
+
+| | Fitur | Keterangan |
+|---|---|---|
+| ✍️ | **Editor blok** | Tiptap dengan slash menu, handle blok yang bisa diseret, toolbar kanvas, callout, galeri, slider, embed, referensi, dan blok kode berwarna ala VS Code. |
+| 💾 | **Simpan otomatis** | Draf tersimpan setelah beberapa detik tidak mengetik. Jedanya bisa diatur di pengaturan admin. |
+| 👁️ | **Pratinjau** | Lihat tulisan seperti pembaca, dalam tampilan desktop atau mobile. |
+| 🗂️ | **Tabel artikel** | Checkbox, sortir, aksi massal, badge status berwarna, dan pagination. |
+| 📈 | **Statistik** | Grafik views dengan sumbu X dan Y, tooltip, daftar per artikel, dan tabel pengunjung. |
+| 🎨 | **Gambar generatif** | Cover dan ilustrasi dibuat kode (SVG deterministik per seed). Tidak ada aset gambar eksternal. |
+| 🔎 | **Pencarian cepat** | Palet pencarian `Ctrl K` berbasis Fuse.js dengan riwayat pencarian. |
+| 📰 | **Tiga template** | Artikel tampil klasik, hero, atau split. |
+| 📢 | **Slot iklan** | Beberapa slot di beranda, kategori, dan artikel, bisa dinyalakan dari admin. |
+| 🌀 | **Transisi halus** | Skeleton saat memuat, animasi masuk, dan perpindahan menu yang bergeser mulus. |
+| ♿ | **Aksesibel** | Mendukung `prefers-reduced-motion`, fokus keyboard terlihat, dan label ARIA. |
+| 🇮🇩 | **Bahasa Indonesia** | Seluruh teks antarmuka dan konten contoh berbahasa Indonesia. |
+
+## Tampilan
+
+| Beranda | Halaman artikel |
+|---|---|
+| ![Beranda](docs/cover.png) | ![Artikel](docs/artikel.png) |
+
+| Dasbor | Tabel artikel |
+|---|---|
+| ![Dasbor](docs/dashboard.png) | ![Tabel artikel](docs/artikel-admin.png) |
+
+## Isi aplikasi
+
+| Area | Halaman | Isi |
+|---|---|---|
+| Publik | **Beranda** | Hero artikel terbaru, grid terbaru, daftar paling banyak dibaca, slot iklan |
+| Publik | **Kategori** | Daftar tulisan per kategori |
+| Publik | **Artikel** | Tiga kolom (penulis, isi, daftar isi aktif), progress baca, referensi, tulisan terkait |
+| Publik | **Tentang** | Profil penulis |
+| Admin | **Dasbor** | Kartu ringkasan, grafik 30 hari, tulisan terpopuler |
+| Admin | **Artikel** | Tabel data, filter status dan kategori, aksi massal |
+| Admin | **Editor** | Kanvas penuh dengan toolbar, pengaturan tulisan, dan pratinjau |
+| Admin | **Statistik, Kategori, Iklan, Profil, Pengaturan** | Pengelolaan blog |
+
+### Akun demo
+
+Buka `/admin/login`, lalu pakai akun berikut (ada tombol "Isi otomatis"):
+
+| Email | Kata sandi |
+|---|---|
+| `demo@blanc.id` | `blanc123` |
+
+Sesi hanya disimpan di `localStorage` peramban dan bukan autentikasi sungguhan.
 
 ## Teknologi
 
-React 19 · Vite 6 · TypeScript (strict) · Tailwind CSS v4 · shadcn/ui (Radix) · Tiptap 2 · Motion · React Router 7 · Fuse.js · Sonner · Lucide.
-Font: Archivo (judul), Geist dan Geist Mono (isi dan UI), dimuat lokal lewat `@fontsource`.
+| Lapisan | Pilihan |
+|---|---|
+| UI | React 19, React Router 7 |
+| Gaya | Tailwind CSS 4 (token tema lewat `@theme`), shadcn/ui (Radix) |
+| Editor | Tiptap 2, lowlight (penyorot kode) |
+| Animasi | Motion |
+| Pencarian | Fuse.js |
+| Notifikasi | Sonner |
+| Build | Vite 6, TypeScript strict |
+| Font | Archivo, Geist, Geist Mono (`@fontsource`) |
+| Hosting | Vercel |
 
-## Prasyarat
+## Memulai
 
-- Node.js 20 atau lebih baru
-- npm 10 atau lebih baru
-
-## Menjalankan secara lokal
+Prasyarat: **Node.js 20 atau lebih baru**.
 
 ```bash
 git clone https://github.com/muhamadijlal/blanc.git
 cd blanc
-npm ci
-npm run dev        # http://localhost:5173
+npm install
+npm run dev       # http://localhost:5173
 ```
 
-### Akun demo
+| Perintah | Fungsi |
+|---|---|
+| `npm run dev` | Server pengembangan dengan hot reload |
+| `npm run build` | Cek tipe (`tsc`), lalu build produksi ke folder `dist/` |
+| `npm run preview` | Menjalankan hasil build secara lokal |
 
-Buka `/admin/login` dan pakai akun berikut (tersedia juga tombol "Isi otomatis"):
+## Deploy ke Vercel
 
-| Email | Kata sandi |
-| --- | --- |
-| `demo@blanc.id` | `blanc123` |
+Konfigurasi sudah tersedia di `vercel.json` (framework Vite, output `dist`, dan fallback SPA ke `index.html`).
 
-Sesi hanya disimpan di `localStorage` peramban. Ini bukan autentikasi sungguhan.
+**Lewat dashboard**
 
-## Build produksi
+1. Buka [vercel.com/new](https://vercel.com/new) dan impor repo ini.
+2. Biarkan pengaturan bawaan: Framework **Vite**, Build `npm run build`, Output `dist`.
+3. Klik **Deploy**. Setiap push ke `main` akan men-deploy ulang secara otomatis.
+
+**Lewat CLI**
 
 ```bash
-npm run build      # type-check (tsc) lalu bundel ke dist/
-npm run preview    # uji hasil build di http://localhost:4173
+npm i -g vercel
+vercel --prod
 ```
 
-Hasilnya berupa situs statis di folder `dist/`.
+**Hosting lain**
 
-## Deploy
+Karena memakai routing sisi klien, server harus mengarahkan semua path yang bukan file ke `index.html`.
 
-Karena memakai routing sisi klien (`BrowserRouter`), server wajib mengarahkan semua path yang tidak cocok file ke `index.html` (SPA fallback).
+- *Netlify / Cloudflare Pages:* build `npm run build`, publish `dist`. Berkas `public/_redirects` sudah berisi aturan fallback.
+- *Nginx:*
 
-### Nginx
-
-```nginx
-server {
-  listen 80;
-  server_name blanc.example.com;
-  root /var/www/blanc/dist;
-  index index.html;
-
-  location / {
-    try_files $uri $uri/ /index.html;
-  }
-
-  location ~* \.(?:js|css|woff2|svg|png|jpg|webp)$ {
-    expires 1y;
-    add_header Cache-Control "public, immutable";
-  }
-}
-```
-
-Alur deploy server sendiri:
-
-```bash
-npm ci && npm run build
-rsync -a --delete dist/ user@server:/var/www/blanc/dist/
-```
-
-Pasang HTTPS dengan `certbot --nginx -d blanc.example.com`.
-
-### Netlify / Cloudflare Pages
-
-- Build command: `npm run build`
-- Publish directory: `dist`
-- Berkas `public/_redirects` sudah memuat aturan fallback SPA.
-
-### Vercel
-
-Framework preset **Vite**. Tambahkan `vercel.json` bila perlu:
-
-```json
-{ "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }
-```
-
-### Docker
-
-```dockerfile
-FROM node:22-alpine AS build
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci
-COPY . .
-RUN npm run build
-
-FROM nginx:alpine
-COPY --from=build /app/dist /usr/share/nginx/html
-RUN printf 'server { listen 80; root /usr/share/nginx/html; location / { try_files $uri /index.html; } }' > /etc/nginx/conf.d/default.conf
-```
-
-```bash
-docker build -t blanc . && docker run -d -p 8080:80 blanc
-```
+  ```nginx
+  location / { try_files $uri $uri/ /index.html; }
+  ```
 
 ## Struktur proyek
 
-```
+```text
 src/
-  components/
-    admin/       komponen dasbor (StatCard, LineChart, Pager, Menu)
-    blog/        komponen situs publik (ImageBox, Art generatif, kartu, iklan)
-    editor/      editor Tiptap (toolbar, slash menu, handle blok, pratinjau)
-    ui/          komponen shadcn/ui
-  data/          data dummy dan konten artikel (articles.ts, content.ts)
-  layouts/       PublicLayout, AdminLayout
-  lib/           util, pengaturan, iklan, hook
-  pages/         halaman publik dan admin
+├─ components/
+│  ├─ admin/            # StatCard, LineChart, Pager, Menu, Modal
+│  ├─ blog/             # ImageBox, Art (gambar generatif), kartu, iklan, blok artikel
+│  ├─ editor/           # EditorToolbar, SlashMenu, BlockHandle, BubbleToolbar, pratinjau
+│  └─ ui/               # komponen shadcn/ui
+├─ data/
+│  ├─ articles.ts       # metadata artikel, kategori, statistik, iklan
+│  └─ content.ts        # judul, ringkasan, isi, dan referensi tiap artikel
+├─ layouts/             # PublicLayout, AdminLayout
+├─ lib/                 # util, pengaturan, iklan, hook
+├─ pages/               # halaman publik dan admin
+└─ index.css            # token tema, animasi, gaya editor
+public/_redirects       # fallback SPA untuk Netlify / Cloudflare Pages
+docs/                   # tangkapan layar untuk README
 ```
 
-## Data dan penyimpanan lokal
+## Cara kerja singkat
 
-Semua data berasal dari `src/data/`. Preferensi dan draf disimpan di `localStorage`:
-`blanc_auth`, `blanc_draft`, `blanc_profile`, `blanc_ads`, `blanc_autosave_ms`, `blanc_recent_search`.
-Hapus kunci tersebut (atau data situs) untuk mengatur ulang ke kondisi awal.
+- **Gambar tanpa aset.** `Art` memakai generator angka acak berbasis seed untuk menyusun SVG dari palet pilihan. Seed yang sama selalu menghasilkan gambar yang sama.
+- **Satu sumber data.** Semua halaman membaca `src/data/`, jadi mengganti dengan API cukup di satu tempat.
+- **Penyimpanan lokal.** Draf dan preferensi ada di `localStorage`: `blanc_auth`, `blanc_draft`, `blanc_profile`, `blanc_ads`, `blanc_autosave_ms`, `blanc_recent_search`. Hapus kuncinya untuk kembali ke kondisi awal.
+
+## Mengubah konten
+
+Teks artikel ada di `src/data/content.ts` (judul, ringkasan, blok isi, referensi). Metadata seperti kategori, tanggal, dan status ada di `src/data/articles.ts`. Mengubahnya tidak memerlukan perubahan komponen.
 
 ## Menghubungkan ke backend
 
-1. Ganti ekspor di `src/data/articles.ts` dengan pemanggilan API (mis. TanStack Query).
+1. Ganti ekspor di `src/data/articles.ts` dengan pemanggilan API.
 2. Ganti `isAuthed()` di `src/layouts/AdminLayout.tsx` dengan pemeriksaan sesi sungguhan.
 3. Kirim dokumen editor (JSON Tiptap) ke API pada fungsi simpan di `src/pages/admin/EditorPage.tsx`.
 
 ## Catatan
 
-- Folder `dist/` dan `node_modules/` tidak dimasukkan ke repositori.
-- Bundel utama masih besar karena Tiptap dan highlight.js; pecah dengan `build.rollupOptions.output.manualChunks` bila perlu.
+Bundel utama cukup besar karena Tiptap dan penyorot kode. Pecah dengan `build.rollupOptions.output.manualChunks` bila perlu. Repositori ini belum memiliki lisensi sumber terbuka, sehingga semua hak dicadangkan sampai pemilik menentukan lain.
+
+## Riwayat rilis
+
+### v0.1.0
+- Rilis pertama: situs publik, dasbor Blanc Studio, dan editor blok Tiptap.
+- Akun demo, gambar generatif, dan 11 artikel contoh.
+- Simpan otomatis yang bisa diatur, pratinjau desktop dan mobile.
+- Siap deploy ke Vercel.
+
+---
+<div align="center">
+
+![Blanc](docs/cover.png)
+
+**Blanc** · Tulisan di atas kanvas putih.
+
+</div>
