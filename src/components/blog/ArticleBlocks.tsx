@@ -4,7 +4,6 @@ import type { Block } from "@/data/articles";
 import { Code } from "@/lib/highlight";
 import { AdSlot, ImageBox } from "@/components/blog/ui";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 
 export type OpenFn = (seeds: number[], index: number, group: string) => void;
 
@@ -12,7 +11,7 @@ function Slider({ seeds, group, open }: { seeds: number[]; group: string; open: 
   const ref = useRef<HTMLDivElement>(null);
   const move = (d: number) => ref.current?.scrollBy({ left: d * (ref.current.clientWidth * 0.8), behavior: "smooth" });
   return (
-    <div className="relative">
+    <div className="group/slider relative">
       <div ref={ref} className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto" aria-roledescription="carousel">
         {seeds.map((s, i) => (
           <div key={i} className="w-[82%] shrink-0 snap-center sm:w-[70%]">
@@ -20,8 +19,12 @@ function Slider({ seeds, group, open }: { seeds: number[]; group: string; open: 
           </div>
         ))}
       </div>
-      <Button onClick={() => move(-1)} variant="outline" size="icon" className="absolute left-3 top-1/2 size-10 -translate-y-1/2 rounded-full border-white/70 bg-white/90 shadow-md backdrop-blur hover:bg-white" aria-label="Sebelumnya"><ChevronLeft className="size-5" /></Button>
-      <Button onClick={() => move(1)} variant="outline" size="icon" className="absolute right-3 top-1/2 size-10 -translate-y-1/2 rounded-full border-white/70 bg-white/90 shadow-md backdrop-blur hover:bg-white" aria-label="Berikutnya"><ChevronRight className="size-5" /></Button>
+      {([-1, 1] as const).map((d) => (
+        <button key={d} type="button" onClick={() => move(d)} aria-label={d < 0 ? "Sebelumnya" : "Berikutnya"}
+          className={cn("absolute inset-y-0 z-10 flex w-14 items-center justify-center bg-neutral-950/35 text-white opacity-0 backdrop-blur-[2px] transition-opacity duration-200 hover:bg-neutral-950/50 focus-visible:opacity-100 group-hover/slider:opacity-100", d < 0 ? "left-0 rounded-l-sm" : "right-0 rounded-r-sm")}>
+          {d < 0 ? <ChevronLeft className="size-6" /> : <ChevronRight className="size-6" />}
+        </button>
+      ))}
     </div>
   );
 }
