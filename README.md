@@ -5,7 +5,7 @@
 # Blanc — Blog Pribadi
 
 **Tulisan di atas kanvas putih.**
-Platform blog pribadi dengan situs pembaca yang tenang dan dasbor *Blanc Studio* berisi editor blok bergaya Notion. UI saja: data dummy, tanpa backend.
+Platform blog pribadi dengan situs pembaca yang tenang dan dasbor *Blanc Studio* berisi editor blok bergaya Notion. Terdiri dari `frontend/` (React) dan `backend/` (Node.js + Express + MySQL). Frontend masih memakai data dummy; API sudah tersedia di `backend/`.
 
 ![Versi](https://img.shields.io/badge/versi-0.1.0-0a0a0a?style=for-the-badge&labelColor=404040)
 ![React](https://img.shields.io/badge/React-19-61dafb?style=for-the-badge&logo=react&logoColor=white&labelColor=0a0a0a)
@@ -86,11 +86,13 @@ Sesi hanya disimpan di `localStorage` peramban dan bukan autentikasi sungguhan.
 
 ## Memulai
 
+Project ini punya dua folder: `frontend/` (situs & dasbor) dan `backend/` (REST API, lihat [backend/README.md](backend/README.md)). Perintah di bawah dijalankan dari `frontend/`.
+
 Prasyarat: **Node.js 20 atau lebih baru**.
 
 ```bash
 git clone https://github.com/muhamadijlal/blanc.git
-cd blanc
+cd blanc/frontend
 npm install
 npm run dev       # http://localhost:5173
 ```
@@ -103,7 +105,7 @@ npm run dev       # http://localhost:5173
 
 ## Deploy ke Vercel
 
-Konfigurasi sudah tersedia di `vercel.json` (framework Vite, output `dist`, dan fallback SPA ke `index.html`).
+Atur **Root Directory** ke `frontend`. Konfigurasi sudah tersedia di `frontend/vercel.json` (framework Vite, output `dist`, dan fallback SPA ke `index.html`).
 
 **Lewat dashboard**
 
@@ -130,6 +132,13 @@ Karena memakai routing sisi klien, server harus mengarahkan semua path yang buka
   ```
 
 ## Struktur proyek
+
+```text
+frontend/   # kode di bawah ini
+backend/    # REST API Express + MySQL
+```
+
+Isi `frontend/`:
 
 ```text
 src/
