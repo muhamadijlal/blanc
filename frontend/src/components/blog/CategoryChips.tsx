@@ -1,8 +1,9 @@
 import { LayoutGroup, motion } from "motion/react";
-import { categories } from "@/data/articles";
+import { useCategories } from "@/lib/categories";
 import { cn } from "@/lib/utils";
 
 export function CategoryChips({ active, onChange }: { active?: string; onChange: (slug?: string) => void }) {
+  const { categories } = useCategories();
   const items = [{ slug: undefined as string | undefined, name: "Semua" }, ...categories];
   return (
     <LayoutGroup id="chips">

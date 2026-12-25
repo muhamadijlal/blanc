@@ -1,16 +1,46 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import type { Block } from "@/data/articles";
+import type { JSONContent } from "@tiptap/core";
 import { cn } from "@/lib/utils";
 
 export interface TocItem { id: string; text: string; level: 2 | 3 }
 
-export const buildToc = (blocks: Block[]): TocItem[] =>
-  blocks.flatMap((b) => (b.type === "h2" || b.type === "h3" ? [{ id: b.id, text: b.text, level: (b.type === "h2" ? 2 : 3) as 2 | 3 }] : []));
+const textOf = (n: JSONContent): string => (n.text ?? "") + (n.content ?? []).map(textOf).join("");
 
-export function useActiveHeading(items: TocItem[]) {
+/** Daftar isi dari heading level 2 dan 3 pada isi artikel. Id dibuat berurutan: bagian-1, bagian-2, ... */
+export const buildToc = (nodes: JSONContent[]): TocItem[] => {
+  const items: TocItem[] = [];
+  for (const n of nodes) {
+    const level = n.attrs?.level;
+    if (n.type === "heading" && (level === 2 || level === 3)) items.push({ id: `bagian-${items.length + 1}`, text: textOf(n), level });
+  }
+  return items;
+};
+
+/** Heading hasil render Tiptap belum punya id; beri id sesuai urutan daftar isi. Mengembalikan true bila sudah siap. */
+export function useHeadingIds(container: React.RefObject<HTMLElement | null>, items: TocItem[]) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const el = container.current;
+    if (!el || items.length === 0) return;
+    const assign = () => {
+      const heads = el.querySelectorAll("h2, h3");
+      if (heads.length < items.length) return;
+      heads.forEach((h, i) => { if (items[i]) h.id = items[i].id; });
+      setReady(true);
+    };
+    assign();
+    const mo = new MutationObserver(assign);
+    mo.observe(el, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, [container, items]);
+  return ready;
+}
+
+export function useActiveHeading(items: TocItem[], ready = true) {
   const [active, setActive] = useState(items[0]?.id);
   useEffect(() => {
+    if (!ready) return;
     const els = items.map((i) => document.getElementById(i.id)).filter(Boolean) as HTMLElement[];
     const io = new IntersectionObserver(
       (entries) => {
@@ -21,7 +51,7 @@ export function useActiveHeading(items: TocItem[]) {
     );
     els.forEach((e) => io.observe(e));
     return () => io.disconnect();
-  }, [items]);
+  }, [items, ready]);
   return active;
 }
 

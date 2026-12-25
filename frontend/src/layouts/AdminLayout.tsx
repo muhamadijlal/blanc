@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { BarChart3, FileText, LayoutDashboard, ChevronsUpDown, ExternalLink, LogOut, Megaphone, Menu, Settings, Tags, UserRound, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AdminSkeleton, useRouteLoading } from "@/components/RouteLoader";
 
-export const isAuthed = () => localStorage.getItem("blanc_auth") === "1";
+import { logout as doLogout, useAuth } from "@/lib/auth";
 
 const items = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -28,13 +28,9 @@ function Brand() {
   );
 }
 
-function readProfile() {
-  try { const p = JSON.parse(localStorage.getItem("blanc_profile") ?? "null"); if (p) return p as { name: string; email: string; avatar: string | null }; } catch { /* abaikan */ }
-  return { name: "Muhammad", email: "kamu@email.com", avatar: null };
-}
-
 function UserMenu({ onLogout }: { onLogout: () => void }) {
-  const p = readProfile();
+  const { user } = useAuth();
+  const p = { name: user?.name ?? "", email: user?.email ?? "", avatar: null as string | null };
   const initials = p.name.split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase();
   return (
     <DropdownMenu>
@@ -83,9 +79,8 @@ export function AdminLayout() {
   const nav = useNavigate();
   const loading = useRouteLoading(600);
   useEffect(() => setDrawer(false), [loc.pathname]);
-  if (!isAuthed()) return <Navigate to="/admin/login" replace />;
 
-  const logout = () => { localStorage.removeItem("blanc_auth"); nav("/admin/login"); };
+  const logout = async () => { await doLogout(); nav("/admin/login"); };
 
   return (
     <div className="min-h-screen bg-neutral-50 lg:grid lg:grid-cols-[240px_1fr] 3xl:grid-cols-[272px_1fr]">

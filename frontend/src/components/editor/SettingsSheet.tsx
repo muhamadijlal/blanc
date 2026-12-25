@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { ImagePlus, X } from "lucide-react";
-import { categories, type Template } from "@/data/articles";
+import type { Template } from "@/data/articles";
+import { useCategories } from "@/lib/categories";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
@@ -35,6 +36,7 @@ const Field = ({ label, children, hint }: { label: string; children: React.React
 );
 
 export function SettingsSheet({ open, meta, onChange, onClose }: { open: boolean; meta: Meta; onChange: (m: Meta) => void; onClose: () => void }) {
+  const { categories } = useCategories();
   const [tag, setTag] = useState("");
   const file = useRef<HTMLInputElement>(null);
   const set = <K extends keyof Meta>(k: K, v: Meta[K]) => onChange({ ...meta, [k]: v });

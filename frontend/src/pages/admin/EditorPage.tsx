@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { EditorContent, useEditor } from "@tiptap/react";
 import type { JSONContent } from "@tiptap/core";
 import { ArrowLeft, Eye, SettingsIcon } from "lucide-react";
 import { toast } from "sonner";
-import { isAuthed } from "@/layouts/AdminLayout";
+import type { Article } from "@/data/articles";
+import { createArticle, getAdmin, updateArticle } from "@/lib/blog";
+import { useAsync } from "@/lib/useAsync";
 import { slugify } from "@/lib/utils";
 import { getAutosaveMs } from "@/lib/settings";
 import { editorExtensions } from "@/components/editor/extensions";
@@ -33,23 +35,39 @@ function loadDraft(): { title: string; content: JSONContent; meta: Meta; status:
   try { return JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null"); } catch { return null; }
 }
 
+/** hitung kata dari dokumen Tiptap (untuk perkiraan waktu baca) */
+const countWords = (n: JSONContent): number =>
+  (n.text ? (n.text.match(/\S+/g) ?? []).length : 0) + (n.content ?? []).reduce((s, c) => s + countWords(c), 0);
+
+/** Memuat artikel dari server bila membuka /admin/artikel/:id/edit, lalu menampilkan editor. */
 export function EditorPage() {
-  if (!isAuthed()) return <Navigate to="/admin/login" replace />;
-  return <Editor />;
+  const { id } = useParams();
+  const { data, loading, error } = useAsync(() => (id ? getAdmin(id) : Promise.resolve(null)), [id]);
+  if (id && loading) return <p className="grid min-h-screen place-items-center text-neutral-400" role="status">Memuat tulisan…</p>;
+  if (id && !data) return (
+    <div className="grid min-h-screen place-items-center px-5 text-center">
+      <div><p className="text-neutral-500">{error?.message ?? "Tulisan tidak ditemukan."}</p><Link to="/admin/artikel" className="mt-4 inline-block underline underline-offset-4">Kembali ke daftar artikel</Link></div>
+    </div>
+  );
+  return <Editor initial={data} />;
 }
 
-function Editor() {
-  const draft = useMemo(loadDraft, []);
-  const [title, setTitle] = useState(draft?.title ?? "");
-  const [meta, setMeta] = useState<Meta>(draft?.meta ?? emptyMeta);
-  const [status, setStatus] = useState<Status>(draft?.status ?? "draft");
+function Editor({ initial }: { initial: Article | null }) {
+  // draf di browser hanya untuk tulisan baru yang belum pernah tersimpan di server
+  const draft = useMemo(() => (initial ? null : loadDraft()), [initial]);
+  const [title, setTitle] = useState(initial?.title ?? draft?.title ?? "");
+  const [meta, setMeta] = useState<Meta>(initial ? { ...emptyMeta, slug: initial.slug, category: initial.category, tags: initial.tags, template: initial.template, excerpt: initial.excerpt } : draft?.meta ?? emptyMeta);
+  const [status, setStatus] = useState<Status>(initial?.status ?? draft?.status ?? "draft");
+  const idRef = useRef<string | undefined>(initial?.id);
+  const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const startDoc: JSONContent | undefined = initial ? { type: "doc", content: initial.body.length ? initial.body : [{ type: "paragraph" }] } : draft?.content;
   const [saveState, setSaveState] = useState<"saved" | "dirty" | "saving">("saved");
   const saved = saveState === "saved";
   const [words, setWords] = useState(0);
   const [sheet, setSheet] = useState(false);
   const [preview, setPreview] = useState(false);
   const [focus, setFocus] = useState(false);
-  const [doc, setDoc] = useState<JSONContent>(draft?.content ?? starter);
+  const [doc, setDoc] = useState<JSONContent>(startDoc ?? starter);
 
   const slashKey = useRef<(e: KeyboardEvent) => boolean>(() => false);
   const timer = useRef<number>(undefined);
@@ -60,23 +78,55 @@ function Editor() {
   const state = useRef({ title, meta, status });
   state.current = { title, meta, status };
 
-  const persist = useCallback((content: JSONContent) => {
-    try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...state.current, content }));
-      setSaveState("saved");
-    } catch {
-      // penyimpanan browser penuh (gambar besar): jangan biarkan draf lama yang basi tersisa
-      localStorage.removeItem(DRAFT_KEY);
-      toast.error("Draf terlalu besar untuk disimpan otomatis di browser.");
-    }
+  /**
+   * Simpan ke server (buat baru atau ubah). Penyimpanan dijalankan berurutan supaya
+   * dua autosave beruntun tidak membuat artikel ganda. Mengembalikan true bila berhasil.
+   */
+  const persist = useCallback((content: JSONContent, override?: { status?: Status }): Promise<boolean> => {
+    const run = async (): Promise<boolean> => {
+      const s = { ...state.current, ...override };
+      if (!idRef.current) {
+        try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...s, content })); } catch { /* abaikan: penyimpanan browser penuh */ }
+      }
+      if (!s.title.trim()) { setSaveState("saved"); return false; } // belum ada judul: server belum bisa menyimpan
+      const input = {
+        title: s.title.trim(),
+        slug: s.meta.slug || undefined,
+        excerpt: s.meta.excerpt,
+        category: s.meta.category || null,
+        tags: s.meta.tags,
+        status: s.status,
+        template: s.meta.template,
+        readMin: Math.max(1, Math.ceil(countWords(content) / 200)),
+        body: content.content ?? [],
+      };
+      try {
+        const saved = idRef.current ? await updateArticle(idRef.current, input) : await createArticle(input);
+        if (!idRef.current) {
+          idRef.current = saved.id;
+          localStorage.removeItem(DRAFT_KEY);
+          window.history.replaceState(null, "", `/admin/artikel/${saved.id}/edit`); // URL ikut berubah tanpa memuat ulang editor
+        }
+        setMeta((m) => (m.slug === saved.slug ? m : { ...m, slug: saved.slug }));
+        setSaveState("saved");
+        return true;
+      } catch (e) {
+        setSaveState("dirty");
+        toast.error(e instanceof Error ? e.message : "Gagal menyimpan");
+        return false;
+      }
+    };
+    const result = saveQueue.current.then(run);
+    saveQueue.current = result.catch(() => {});
+    return result;
   }, []);
 
   const editor = useEditor({
     extensions: editorExtensions({
       onSlashKey: (e) => slashKey.current(e),
     }),
-    content: draft?.content ?? starter,
-    autofocus: draft ? false : "end",
+    content: startDoc ?? starter,
+    autofocus: initial || draft ? false : "end",
     editorProps: { attributes: { spellcheck: "false", lang: "id", "aria-label": "Isi tulisan", role: "textbox", "aria-multiline": "true" } },
     onUpdate: ({ editor: ed }) => {
       setWords((ed.getText().trim().match(/\S+/g) ?? []).length);
@@ -105,7 +155,7 @@ function Editor() {
 
   // jangan kehilangan tulisan saat tab ditutup sebelum 30 detik
   useEffect(() => {
-    const h = () => { if (editor && state.current && !editor.isDestroyed) { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...state.current, content: editor.getJSON() })); } catch { /* abaikan */ } } };
+    const h = () => { if (editor && state.current && !editor.isDestroyed && !idRef.current) { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...state.current, content: editor.getJSON() })); } catch { /* abaikan */ } } };
     window.addEventListener("pagehide", h);
     return () => window.removeEventListener("pagehide", h);
   }, [editor]);
@@ -113,11 +163,12 @@ function Editor() {
   // auto-slug dari judul selama slug belum diisi manual
   useEffect(() => { setMeta((m) => (m.slug && m.slug !== slugify(title.slice(0, -1)) && m.slug !== slugify(title) ? m : { ...m, slug: slugify(title) })); }, [title]);
 
-  const saveNow = useCallback(() => {
+  const saveNow = useCallback(async () => {
     if (!editor) return;
+    if (!state.current.title.trim()) { toast.error("Beri judul dulu ya."); titleRef.current?.focus(); return; }
     clearTimeout(timer.current);
-    persist(editor.getJSON());
-    toast.success("Tersimpan");
+    setSaveState("saving");
+    if (await persist(editor.getJSON())) toast.success("Tersimpan");
   }, [editor, persist]);
 
   useEffect(() => {
@@ -130,10 +181,12 @@ function Editor() {
     return () => window.removeEventListener("keydown", k);
   }, [editor, saveNow]);
 
-  const publish = () => {
-    if (!title.trim()) { toast.error("Beri judul dulu ya."); titleRef.current?.focus(); return; }
+  const publish = async () => {
+    if (!title.trim() || !editor) { toast.error("Beri judul dulu ya."); titleRef.current?.focus(); return; }
+    clearTimeout(timer.current);
+    setSaveState("saving");
     setStatus("published");
-    toast.success("Tulisan diterbitkan", { description: "Sudah bisa dibaca di Blanc." });
+    if (await persist(editor.getJSON(), { status: "published" })) toast.success("Tulisan diterbitkan", { description: "Sudah bisa dibaca di Blanc." });
   };
 
   const [previewKey, setPreviewKey] = useState(0);

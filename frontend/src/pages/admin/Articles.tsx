@@ -1,8 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowDown, ArrowUp, ArrowUpDown, BarChart3, ChevronLeft, ChevronRight, Eye, EyeOff, type LucideIcon, FilePen, Globe, Plus, Power, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { articles as seed, categories, categoryName, type Article, type Status } from "@/data/articles";
+import type { Article, Status } from "@/data/articles";
+import { deleteArticle, listAllAdmin, updateArticle } from "@/lib/blog";
+import { useCategories } from "@/lib/categories";
+import { useAsync } from "@/lib/useAsync";
 import { Menu, Modal, PageHead, Pager, StatusBadge } from "@/components/admin/ui";
 import { fmtDate, fmtNum } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -26,7 +29,10 @@ function SortHead({ label, icon: Icon, k, sort, onSort, className }: { label: st
 
 export function Articles() {
   const nav = useNavigate();
-  const [rows, setRows] = useState<Article[]>(seed);
+  const { categories } = useCategories();
+  const { data, loading, error } = useAsync(listAllAdmin, []);
+  const [rows, setRows] = useState<Article[]>([]);
+  useEffect(() => { if (data) setRows(data); }, [data]);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<"all" | Status>("all");
   const [cat, setCat] = useState("all");
@@ -51,20 +57,33 @@ export function Articles() {
   const toggleAll = (on: boolean) => setPicked((p) => { const n = new Set(p); view.forEach((a) => (on ? n.add(a.id) : n.delete(a.id))); return n; });
   const onSort = (k: SortKey) => setSort((s) => (s?.k === k ? (s.dir === 1 ? { k, dir: -1 } : null) : { k, dir: 1 }));
 
-  const setS = (id: string, s: Status, msg: string) => { setRows((r) => r.map((a) => (a.id === id ? { ...a, status: s } : a))); toast.success(msg); };
+  const fail = (e: unknown) => toast.error(e instanceof Error ? e.message : "Terjadi kesalahan");
+
+  /** ubah status beberapa artikel sekaligus lewat API, lalu perbarui tabel */
+  const changeStatus = async (ids: string[], s: Status, msg: string) => {
+    try {
+      await Promise.all(ids.map((id) => updateArticle(id, { status: s })));
+      setRows((r) => r.map((a) => (ids.includes(a.id) ? { ...a, status: s } : a)));
+      toast.success(msg);
+    } catch (e) { fail(e); }
+  };
+  const setS = (id: string, s: Status, msg: string) => changeStatus([id], s, msg);
   const menuFor = (a: Article) => [
-    { label: "Edit", icon: FilePen, onClick: () => nav("/admin/artikel/baru") },
+    { label: "Edit", icon: FilePen, onClick: () => nav(`/admin/artikel/${a.id}/edit`) },
     a.status === "published" ? { label: "Unpublish", icon: EyeOff, onClick: () => setS(a.id, "draft", "Dikembalikan ke draft") } : { label: "Publish", icon: Globe, onClick: () => setS(a.id, "published", "Artikel diterbitkan") },
     ...(a.status !== "inactive" ? [{ label: "Nonaktifkan", icon: Power, onClick: () => setS(a.id, "inactive", "Artikel dinonaktifkan") }] : []),
     { label: "Statistik", icon: BarChart3, onClick: () => nav(`/admin/artikel/${a.id}/statistik`) },
     { label: "Hapus", icon: Trash2, danger: true, onClick: () => setDel(a) },
   ];
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     const ids = del === "bulk" ? picked : new Set([(del as Article).id]);
-    setRows((r) => r.filter((a) => !ids.has(a.id)));
-    setPicked((p) => { const n = new Set(p); ids.forEach((i) => n.delete(i)); return n; });
-    toast.success(ids.size > 1 ? `${ids.size} tulisan dihapus` : "Tulisan dihapus");
+    try {
+      await Promise.all([...ids].map((id) => deleteArticle(id)));
+      setRows((r) => r.filter((a) => !ids.has(a.id)));
+      setPicked((p) => { const n = new Set(p); ids.forEach((i) => n.delete(i)); return n; });
+      toast.success(ids.size > 1 ? `${ids.size} tulisan dihapus` : "Tulisan dihapus");
+    } catch (e) { fail(e); }
     setDel(null);
   };
 
@@ -84,14 +103,18 @@ export function Articles() {
       {picked.size > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm" role="status">
           <span className="font-medium">{picked.size} dipilih</span>
-          <Button size="sm" variant="outline" onClick={() => { setRows((r) => r.map((a) => (picked.has(a.id) ? { ...a, status: "published" } : a))); toast.success("Tulisan terpilih diterbitkan"); }}><Globe />Publish</Button>
-          <Button size="sm" variant="outline" onClick={() => { setRows((r) => r.map((a) => (picked.has(a.id) ? { ...a, status: "inactive" } : a))); toast.success("Tulisan terpilih dinonaktifkan"); }}><Power />Nonaktifkan</Button>
+          <Button size="sm" variant="outline" onClick={() => changeStatus([...picked], "published", "Tulisan terpilih diterbitkan")}><Globe />Publish</Button>
+          <Button size="sm" variant="outline" onClick={() => changeStatus([...picked], "inactive", "Tulisan terpilih dinonaktifkan")}><Power />Nonaktifkan</Button>
           <Button size="sm" variant="destructive" onClick={() => setDel("bulk")}><Trash2 />Hapus</Button>
           <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setPicked(new Set())}>Batal pilih</Button>
         </div>
       )}
 
-      {list.length === 0 ? (
+      {loading ? (
+        <p className="py-16 text-center text-neutral-400" role="status">Memuat…</p>
+      ) : error ? (
+        <p className="rounded-md border border-red-200 bg-red-50 px-4 py-6 text-center text-sm text-red-700" role="alert">{error.message}</p>
+      ) : list.length === 0 ? (
         <div className="rounded-md border border-dashed border-neutral-300 bg-white px-6 py-16 text-center">
           <p className="font-display text-2xl font-extrabold tracking-tight">Belum ada tulisan.</p>
           <p className="mt-1 text-neutral-500">Kanvasnya masih putih.</p>
@@ -117,8 +140,8 @@ export function Articles() {
                 {view.map((a) => (
                   <TableRow key={a.id} className="row-in" style={{ "--i": view.indexOf(a) } as React.CSSProperties} data-state={picked.has(a.id) ? "selected" : undefined}>
                     <TableCell className="pl-4"><Checkbox aria-label={`Pilih ${a.title}`} checked={picked.has(a.id)} onCheckedChange={(v) => toggle(a.id, v === true)} /></TableCell>
-                    <TableCell className="max-w-[320px]"><div className="truncate font-medium">{a.title}</div><div className="truncate text-xs text-muted-foreground lg:hidden">{categoryName(a.category)}</div></TableCell>
-                    <TableCell className="hidden text-muted-foreground lg:table-cell">{categoryName(a.category)}</TableCell>
+                    <TableCell className="max-w-[320px]"><div className="truncate font-medium">{a.title}</div><div className="truncate text-xs text-muted-foreground lg:hidden">{a.categoryName}</div></TableCell>
+                    <TableCell className="hidden text-muted-foreground lg:table-cell">{a.categoryName}</TableCell>
                     <TableCell><StatusBadge s={a.status} /></TableCell>
                     <TableCell className="hidden font-mono text-xs text-muted-foreground xl:table-cell">{fmtDate(a.date)}</TableCell>
                     <TableCell className="text-right font-mono tabular-nums"><span className="inline-flex items-center justify-end gap-1.5"><Eye className="size-3.5 text-muted-foreground" aria-hidden />{fmtNum(a.views)}</span></TableCell>
@@ -137,7 +160,7 @@ export function Articles() {
                   <Checkbox className="mt-1" aria-label={`Pilih ${a.title}`} checked={picked.has(a.id)} onCheckedChange={(v) => toggle(a.id, v === true)} />
                   <p className="flex-1 font-medium leading-snug">{a.title}</p><Menu items={menuFor(a)} />
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 pl-7"><StatusBadge s={a.status} /><span className="label-mono">{categoryName(a.category)}</span><span className="label-mono">{fmtDate(a.date)}</span><span className="ml-auto inline-flex items-center gap-1 font-mono text-xs tabular-nums"><Eye className="size-3.5" aria-hidden />{fmtNum(a.views)}</span></div>
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 pl-7"><StatusBadge s={a.status} /><span className="label-mono">{a.categoryName}</span><span className="label-mono">{fmtDate(a.date)}</span><span className="ml-auto inline-flex items-center gap-1 font-mono text-xs tabular-nums"><Eye className="size-3.5" aria-hidden />{fmtNum(a.views)}</span></div>
               </li>
             ))}
           </ul>

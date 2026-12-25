@@ -4,25 +4,30 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import { categories as seed } from "@/data/articles";
+import { createCategory, deleteCategory, updateCategory } from "@/lib/blog";
+import { useCategories } from "@/lib/categories";
 import { loadAds, saveAds } from "@/lib/ads";
 import { PageHead, Switch } from "@/components/admin/ui";
-import { slugify } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 export function Categories() {
-  const [rows, setRows] = useState(seed);
+  const { categories: rows, reload } = useCategories();
   const [name, setName] = useState("");
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
 
-  const add = (e: React.FormEvent) => {
+  /** jalankan aksi ke API, lalu muat ulang daftar kategori */
+  const run = async (action: () => Promise<unknown>, success: string) => {
+    try { await action(); await reload(); toast.success(success); return true; }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Terjadi kesalahan"); return false; }
+  };
+
+  const add = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    setRows((r) => [...r, { slug: slugify(name), name: name.trim() }]);
-    setName(""); toast.success("Kategori ditambahkan");
+    if (await run(() => createCategory(name.trim()), "Kategori ditambahkan")) setName("");
   };
   return (
     <>
@@ -31,20 +36,21 @@ export function Categories() {
         <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nama kategori baru" aria-label="Nama kategori baru" />
         <Button className="shrink-0"><Plus className="size-4" /> Tambah</Button>
       </form>
-      <ul className="overflow-hidden rounded-md border border-neutral-200 bg-white">
+      {rows.length === 0 && <p className="rounded-md border border-dashed border-neutral-300 bg-white px-6 py-10 text-center text-neutral-500">Belum ada kategori.</p>}
+      <ul className="overflow-hidden rounded-md border border-neutral-200 bg-white empty:hidden">
         {rows.map((c) => (
-          <li key={c.slug} className="flex items-center gap-3 border-b border-neutral-100 px-4 py-3 last:border-0">
-            {editing === c.slug ? (
+          <li key={c.id} className="flex items-center gap-3 border-b border-neutral-100 px-4 py-3 last:border-0">
+            {editing === c.id ? (
               <>
                 <Input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} className="h-9 flex-1" aria-label="Ubah nama" />
-                <Button variant="ghost" size="icon-sm" aria-label="Simpan" onClick={() => { setRows((r) => r.map((x) => (x.slug === c.slug ? { ...x, name: draft } : x))); setEditing(null); toast.success("Kategori diperbarui"); }}><Check className="size-4" /></Button>
+                <Button variant="ghost" size="icon-sm" aria-label="Simpan" onClick={async () => { if (draft.trim() && await run(() => updateCategory(c.id, draft.trim()), "Kategori diperbarui")) setEditing(null); }}><Check className="size-4" /></Button>
                 <Button variant="ghost" size="icon-sm" aria-label="Batal" onClick={() => setEditing(null)}><X className="size-4" /></Button>
               </>
             ) : (
               <>
                 <div className="min-w-0 flex-1"><div className="font-medium">{c.name}</div><div className="font-mono text-xs text-neutral-500">/kategori/{c.slug}</div></div>
-                <Button variant="ghost" size="icon-sm" aria-label={`Ubah ${c.name}`} onClick={() => { setEditing(c.slug); setDraft(c.name); }}><Pencil className="size-4" /></Button>
-                <Button variant="ghost" size="icon-sm" aria-label={`Hapus ${c.name}`} onClick={() => { setRows((r) => r.filter((x) => x.slug !== c.slug)); toast.success("Kategori dihapus"); }}><Trash2 className="size-4" /></Button>
+                <Button variant="ghost" size="icon-sm" aria-label={`Ubah ${c.name}`} onClick={() => { setEditing(c.id); setDraft(c.name); }}><Pencil className="size-4" /></Button>
+                <Button variant="ghost" size="icon-sm" aria-label={`Hapus ${c.name}`} onClick={() => run(() => deleteCategory(c.id), "Kategori dihapus")}><Trash2 className="size-4" /></Button>
               </>
             )}
           </li>

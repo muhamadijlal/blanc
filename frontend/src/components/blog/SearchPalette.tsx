@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Clock, SearchX, TrendingUp } from "lucide-react";
-import { categories, categoryName, popularArticles } from "@/data/articles";
-import { clearRecent, getRecent, highlightParts, pushRecent, searchArticles } from "@/lib/search";
+import type { Article } from "@/data/articles";
+import { listPublic } from "@/lib/blog";
+import { useCategories } from "@/lib/categories";
+import { clearRecent, getRecent, highlightParts, pushRecent } from "@/lib/search";
 
 function Hl({ text, q }: { text: string; q: string }) {
   return (
@@ -21,16 +23,30 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string | undefined>();
   const [recent, setRecent] = useState<string[]>([]);
+  const { categories, nameOf } = useCategories();
+  const [popular, setPopular] = useState<Article[]>([]);
+  const [results, setResults] = useState<Article[]>([]);
 
   useEffect(() => {
     if (open) { setQ(""); setCat(undefined); setRecent(getRecent()); }
   }, [open]);
 
-  const results = useMemo(() => (q.trim() ? searchArticles(q, cat) : []), [q, cat]);
-  const empty = useMemo(() => {
-    const base = popularArticles.slice(0, 5);
-    return cat ? base.filter((a) => a.category === cat) : base;
-  }, [cat]);
+  // saat dibuka: ambil tulisan terpopuler
+  useEffect(() => {
+    if (open) listPublic({ sort: "popular", limit: 5 }).then((p) => setPopular(p.items)).catch(() => {});
+  }, [open]);
+
+  // saat mengetik: cari lewat API (ditunda 250 ms agar tidak memanggil server di setiap huruf)
+  useEffect(() => {
+    const term = q.trim();
+    if (!term) { setResults([]); return; }
+    const t = setTimeout(() => {
+      listPublic({ q: term, category: cat, limit: 10 }).then((p) => setResults(p.items)).catch(() => setResults([]));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [q, cat]);
+
+  const empty = useMemo(() => (cat ? popular.filter((a) => a.category === cat) : popular), [cat, popular]);
   const list = q.trim() ? results : empty;
 
   const go = (slug: string) => {
@@ -64,6 +80,8 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
               <p className="font-display text-xl font-extrabold tracking-tight">Tidak ditemukan</p>
               <p className="text-sm text-neutral-500">Coba kata lain, atau hapus filter kategori.</p>
             </div>
+          ) : list.length === 0 ? (
+            <p className="px-6 py-14 text-center text-sm text-neutral-500">Belum ada tulisan.</p>
           ) : (
             <CommandGroup heading={!q.trim() ? "Paling banyak dibaca" : `${results.length} hasil`}>
               {list.map((a) => (
@@ -73,7 +91,7 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
                     <div className="truncate font-medium"><Hl text={a.title} q={q} /></div>
                     <div className="truncate text-sm text-muted-foreground"><Hl text={a.excerpt} q={q} /></div>
                   </div>
-                  <span className="label-mono hidden shrink-0 sm:block">{categoryName(a.category)}</span>
+                  <span className="label-mono hidden shrink-0 sm:block">{a.categoryName}</span>
                 </CommandItem>
               ))}
             </CommandGroup>

@@ -29,12 +29,11 @@ export function ImageBox({ seed = 0, className, label, layoutId, onClick }: { se
 }
 
 /* ---------- Kartu artikel ---------- */
-import { categoryName } from "@/data/articles";
 
 export function Meta({ a, className }: { a: Article; className?: string }) {
   return (
     <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1", className)}>
-      <span className="label-mono !text-neutral-950">{categoryName(a.category)}</span>
+      <span className="label-mono !text-neutral-950">{a.categoryName}</span>
       <span className="label-mono">{fmtDate(a.date)}</span>
     </div>
   );

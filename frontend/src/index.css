@@ -98,6 +98,7 @@
 .tiptap hr { border: 0; border-top: 1px solid var(--color-neutral-300); margin: 2.2em 0; }
 .tiptap code { font-family: var(--font-mono); font-size: .86em; background: var(--color-neutral-100); padding: .15em .4em; border-radius: 4px; }
 .tiptap pre { padding: 1.1rem 1.25rem; border-radius: 6px; overflow-x: auto; font-size: 14.5px; line-height: 1.6; }
+.tiptap pre.code-block { margin: 0; padding-top: 2.4rem; } /* ruang untuk pilihan bahasa di pojok kanan atas */
 .tiptap pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
 .tiptap p.is-empty::before, .tiptap h1.is-empty::before, .tiptap h2.is-empty::before, .tiptap h3.is-empty::before {
   content: attr(data-placeholder); float: left; height: 0; pointer-events: none; color: var(--color-neutral-300); font-weight: 400;

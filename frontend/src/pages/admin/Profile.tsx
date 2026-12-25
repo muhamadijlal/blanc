@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Camera, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { author } from "@/data/articles";
+import { useAuth } from "@/lib/auth";
 import { PageHead } from "@/components/admin/ui";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -12,9 +13,9 @@ import { Textarea } from "@/components/ui/textarea";
 
 interface Profile { name: string; username: string; email: string; bio: string; website: string; avatar: string | null }
 const KEY = "blanc_profile";
-const load = (): Profile => {
+const load = (name: string, email: string): Profile => {
   try { const s = JSON.parse(localStorage.getItem(KEY) ?? "null"); if (s) return s; } catch { /* abaikan */ }
-  return { name: author.name, username: "muhammad", email: "kamu@email.com", bio: author.bio, website: "", avatar: null };
+  return { name, username: "", email, bio: author.bio, website: "", avatar: null };
 };
 
 function Field({ id, label, hint, children }: { id: string; label: string; hint?: string; children: React.ReactNode }) {
@@ -22,7 +23,8 @@ function Field({ id, label, hint, children }: { id: string; label: string; hint?
 }
 
 export function ProfilePage() {
-  const [p, setP] = useState<Profile>(load);
+  const { user } = useAuth();
+  const [p, setP] = useState<Profile>(() => load(user?.name ?? "", user?.email ?? ""));
   const [busy, setBusy] = useState(false);
   const [pw, setPw] = useState({ cur: "", next: "", again: "" });
   const [pwErr, setPwErr] = useState("");

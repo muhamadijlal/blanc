@@ -1,4 +1,5 @@
 import { author } from "@/data/articles";
+import { AuthorName } from "@/components/blog/AuthorName";
 import { ImageBox } from "@/components/blog/ui";
 
 export function About() {
@@ -11,7 +12,7 @@ export function About() {
         <div className="prose-blanc space-y-6">
           <p><span translate="no">Blanc</span> berarti “putih” dalam bahasa Prancis: kanvas kosong tempat menulis. Di sini saya menuliskan apa saja yang sedang berputar di kepala.</p>
           <p>{author.bio}</p>
-          <p>Penulis: <span translate="no" className="font-medium">{author.name}</span>.</p>
+          <p>Penulis: <AuthorName className="font-medium" />.</p>
         </div>
       </div>
     </section>

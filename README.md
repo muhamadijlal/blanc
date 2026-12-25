@@ -30,7 +30,7 @@ Platform blog pribadi dengan situs pembaca yang tenang dan dasbor *Blanc Studio*
 | 🗂️ | **Tabel artikel** | Checkbox, sortir, aksi massal, badge status berwarna, dan pagination. |
 | 📈 | **Statistik** | Grafik views dengan sumbu X dan Y, tooltip, daftar per artikel, dan tabel pengunjung. |
 | 🎨 | **Gambar generatif** | Cover dan ilustrasi dibuat kode (SVG deterministik per seed). Tidak ada aset gambar eksternal. |
-| 🔎 | **Pencarian cepat** | Palet pencarian `Ctrl K` berbasis Fuse.js dengan riwayat pencarian. |
+| 🔎 | **Pencarian cepat** | Palet pencarian `Ctrl K` yang memakai API backend, dengan riwayat pencarian. |
 | 📰 | **Tiga template** | Artikel tampil klasik, hero, atau split. |
 | 📢 | **Slot iklan** | Beberapa slot di beranda, kategori, dan artikel, bisa dinyalakan dari admin. |
 | 🌀 | **Transisi halus** | Skeleton saat memuat, animasi masuk, dan perpindahan menu yang bergeser mulus. |
@@ -60,15 +60,9 @@ Platform blog pribadi dengan situs pembaca yang tenang dan dasbor *Blanc Studio*
 | Admin | **Editor** | Kanvas penuh dengan toolbar, pengaturan tulisan, dan pratinjau |
 | Admin | **Statistik, Kategori, Iklan, Profil, Pengaturan** | Pengelolaan blog |
 
-### Akun demo
+### Login
 
-Buka `/admin/login`, lalu pakai akun berikut (ada tombol "Isi otomatis"):
-
-| Email | Kata sandi |
-|---|---|
-| `demo@blanc.id` | `blanc123` |
-
-Sesi hanya disimpan di `localStorage` peramban dan bukan autentikasi sungguhan.
+Buka `/admin/login` dan masuk dengan akun admin dari seeder backend (`backend/database/seeders/01_users.js`). Login memakai access token (JWT) di memori dan refresh token di cookie `httpOnly`.
 
 ## Teknologi
 
@@ -78,7 +72,7 @@ Sesi hanya disimpan di `localStorage` peramban dan bukan autentikasi sungguhan.
 | Gaya | Tailwind CSS 4 (token tema lewat `@theme`), shadcn/ui (Radix) |
 | Editor | Tiptap 2, lowlight (penyorot kode) |
 | Animasi | Motion |
-| Pencarian | Fuse.js |
+| Pencarian | API backend (`?q=`) |
 | Notifikasi | Sonner |
 | Build | Vite 6, TypeScript strict |
 | Font | Archivo, Geist, Geist Mono (`@fontsource`) |
@@ -86,7 +80,7 @@ Sesi hanya disimpan di `localStorage` peramban dan bukan autentikasi sungguhan.
 
 ## Memulai
 
-Project ini punya dua folder: `frontend/` (situs & dasbor) dan `backend/` (REST API, lihat [backend/README.md](backend/README.md)). Perintah di bawah dijalankan dari `frontend/`.
+Project ini punya dua folder: `frontend/` (situs & dasbor) dan `backend/` (REST API, lihat [backend/README.md](backend/README.md)). Jalankan backend lebih dulu (lihat [backend/README.md](backend/README.md)), lalu frontend dari `frontend/`. Alamat API diatur lewat `VITE_API_URL` (lihat `frontend/.env.example`, bawaan `http://localhost:4000/api`).
 
 Prasyarat: **Node.js 20 atau lebih baru**.
 
@@ -161,8 +155,8 @@ docs/                   # tangkapan layar untuk README
 ## Cara kerja singkat
 
 - **Gambar tanpa aset.** `Art` memakai generator angka acak berbasis seed untuk menyusun SVG dari palet pilihan. Seed yang sama selalu menghasilkan gambar yang sama.
-- **Satu sumber data.** Semua halaman membaca `src/data/`, jadi mengganti dengan API cukup di satu tempat.
-- **Penyimpanan lokal.** Draf dan preferensi ada di `localStorage`: `blanc_auth`, `blanc_draft`, `blanc_profile`, `blanc_ads`, `blanc_autosave_ms`, `blanc_recent_search`. Hapus kuncinya untuk kembali ke kondisi awal.
+- **Data dari API.** Artikel dan kategori diambil lewat `src/lib/blog.ts` (klien HTTP di `src/lib/api.ts`). Isi artikel disimpan sebagai dokumen Tiptap di database.
+- **Penyimpanan lokal.** Draf dan preferensi ada di `localStorage`: `blanc_draft` (draf tulisan baru), `blanc_profile`, `blanc_ads`, `blanc_autosave_ms`, `blanc_recent_search`. Hapus kuncinya untuk kembali ke kondisi awal.
 
 ## Mengubah konten
 

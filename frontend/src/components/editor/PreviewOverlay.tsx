@@ -1,22 +1,17 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { EditorContent, useEditor } from "@tiptap/react";
 import type { JSONContent } from "@tiptap/core";
 import { Monitor, Smartphone, X } from "lucide-react";
-import { categoryName } from "@/data/articles";
+import { useCategories } from "@/lib/categories";
+import { Reader } from "./Reader";
 import { cn } from "@/lib/utils";
-import { readerExtensions } from "./extensions";
 import type { Meta } from "./SettingsSheet";
 import { Button } from "@/components/ui/button";
-
-function Reader({ content }: { content: JSONContent }) {
-  const editor = useEditor({ extensions: readerExtensions(), content, editable: false }, [JSON.stringify(content)]);
-  return <EditorContent editor={editor} />;
-}
 
 /** Pratinjau tulisan seperti yang dilihat pembaca */
 export function PreviewOverlay({ open, title, meta, content, onClose }: { open: boolean; title: string; meta: Meta; content: JSONContent; onClose: () => void }) {
   const [mobile, setMobile] = useState(false);
+  const { nameOf } = useCategories();
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -40,7 +35,7 @@ export function PreviewOverlay({ open, title, meta, content, onClose }: { open: 
             <div className={cn("mx-auto overflow-hidden rounded-md border border-neutral-200 bg-white transition-[max-width] duration-300", mobile ? "max-w-[390px]" : "max-w-[1100px]")}>
               <article className="px-6 py-12 md:px-10">
                 <div className="mx-auto max-w-[680px]">
-                  {meta.category && <div className="label-mono">{categoryName(meta.category)}</div>}
+                  {meta.category && <div className="label-mono">{nameOf(meta.category)}</div>}
                   <h1 className="display mt-3 text-4xl md:text-6xl">{title || "Tanpa judul"}</h1>
                   {meta.excerpt && <p className="mt-5 text-xl leading-snug text-neutral-500">{meta.excerpt}</p>}
                   {meta.cover && <img src={meta.cover} alt="" className="mt-8 w-full rounded-sm" />}

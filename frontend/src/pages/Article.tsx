@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion, useScroll, useSpring } from "motion/react";
 import { Link2, List, X } from "lucide-react";
 import { toast } from "sonner";
-import { articles, author, categoryName, publishedArticles, type Article as TArticle, type Template } from "@/data/articles";
+import { author, type Article as TArticle, type Template } from "@/data/articles";
+import { addView, getPublic, listPublic } from "@/lib/blog";
+import { useAsync } from "@/lib/useAsync";
+import { Reader } from "@/components/editor/Reader";
 import { AdSlot, CardSmall, ImageBox, Meta } from "@/components/blog/ui";
-import { Blocks, type OpenFn } from "@/components/blog/ArticleBlocks";
-import { Lightbox, type LightboxState } from "@/components/blog/Lightbox";
-import { Toc, buildToc, useActiveHeading } from "@/components/blog/Toc";
+import { Toc, buildToc, useActiveHeading, useHeadingIds } from "@/components/blog/Toc";
+import { AuthorName } from "@/components/blog/AuthorName";
 import { fmtDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -18,7 +20,7 @@ function AuthorCard({ a, compact }: { a: TArticle; compact?: boolean }) {
       <div className="flex items-center gap-3">
         <div className="size-12 shrink-0 overflow-hidden rounded-full"><ImageBox seed={2} className="h-full !rounded-none" label="Foto penulis" /></div>
         <div>
-          <div translate="no" className="font-semibold">{author.name}</div>
+          <div className="font-semibold"><AuthorName /></div>
           <div className="text-xs text-neutral-500">Penulis</div>
         </div>
       </div>
@@ -26,7 +28,7 @@ function AuthorCard({ a, compact }: { a: TArticle; compact?: boolean }) {
         <>
           <p className="text-sm leading-relaxed text-neutral-500">{author.bio}</p>
           <dl className="space-y-3 border-t border-neutral-200 pt-5 text-sm">
-            {[["Terbit", fmtDate(a.date)], ["Waktu baca", `${a.readMin} menit`], ["Kategori", categoryName(a.category)]].map(([k, v]) => (
+            {[["Terbit", fmtDate(a.date)], ["Waktu baca", `${a.readMin} menit`], ["Kategori", a.categoryName]].map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4"><dt className="label-mono">{k}</dt><dd className="font-mono text-[13px]">{v}</dd></div>
             ))}
           </dl>
@@ -47,7 +49,7 @@ function Head({ a, tpl }: { a: TArticle; tpl: Template }) {
         <ImageBox seed={4} className="absolute inset-0 !rounded-none" />
         <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/80 via-neutral-950/20 to-transparent" />
         <div className="wrap relative pb-10 pt-32 text-white lg:pb-16">
-          <span className="label-mono !text-neutral-300">{categoryName(a.category)} · {fmtDate(a.date)} · {a.readMin} menit baca</span>
+          <span className="label-mono !text-neutral-300">{a.categoryName} · {fmtDate(a.date)} · {a.readMin} menit baca</span>
           <h1 className="display mt-4 max-w-[18ch] text-[clamp(2.5rem,7.6vw,7rem)] 3xl:text-[8.5rem]">{a.title}</h1>
           <p className="mt-5 max-w-2xl text-lg text-neutral-200 lg:text-xl">{a.excerpt}</p>
         </div>
@@ -66,7 +68,7 @@ function Head({ a, tpl }: { a: TArticle; tpl: Template }) {
     );
   return (
     <header className="wrap pt-10 lg:pt-16">
-      <nav className="label-mono flex items-center gap-2" aria-label="Breadcrumb"><Link to="/" className="hover:text-neutral-950">Beranda</Link> / <Link to={`/kategori/${a.category}`} className="!text-neutral-950">{categoryName(a.category)}</Link></nav>
+      <nav className="label-mono flex items-center gap-2" aria-label="Breadcrumb"><Link to="/" className="hover:text-neutral-950">Beranda</Link> / <Link to={`/kategori/${a.category}`} className="!text-neutral-950">{a.categoryName}</Link></nav>
       <h1 className="display mt-6 max-w-[18ch] text-[clamp(2.5rem,7vw,6.5rem)] 3xl:text-[8rem]">{a.title}</h1>
       <p className="mt-6 max-w-3xl text-lg text-neutral-500 lg:text-2xl">{a.excerpt}</p>
       <ImageBox seed={a.seed} className="mt-10 aspect-[4/3] sm:aspect-[16/9] lg:aspect-[21/9]" />
@@ -75,24 +77,36 @@ function Head({ a, tpl }: { a: TArticle; tpl: Template }) {
 }
 
 export function Article() {
-  const { slug } = useParams();
+  const { slug = "" } = useParams();
   const [sp] = useSearchParams();
-  const a = articles.find((x) => x.slug === slug);
-  const [lb, setLb] = useState<LightboxState | null>(null);
+  const { data: a, error, loading } = useAsync(() => getPublic(slug), [slug]);
+  const { data: more } = useAsync(() => listPublic({ limit: 4 }), [slug]);
   const [tocOpen, setTocOpen] = useState(false);
+  const bodyRef = useRef<HTMLElement>(null);
   const toc = useMemo(() => (a ? buildToc(a.body) : []), [a]);
-  const active = useActiveHeading(toc);
+  const headingsReady = useHeadingIds(bodyRef, toc);
+  const active = useActiveHeading(toc, headingsReady);
 
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.001 });
 
   useEffect(() => { if (a) document.title = `${a.title} — Blanc`; }, [a]);
 
-  if (!a) return <Navigate to="/" replace />;
+  // hitung satu view per kunjungan (ref mencegah dobel saat StrictMode di mode dev)
+  const counted = useRef("");
+  useEffect(() => {
+    if (!a || counted.current === a.slug) return;
+    counted.current = a.slug;
+    addView(a.slug).catch(() => {});
+  }, [a]);
+
+  if (loading) return <p className="wrap py-40 text-center text-neutral-400" role="status">Memuat…</p>;
+  if (!a) return error && (error as { status?: number }).status !== 404
+    ? <p className="wrap py-40 text-center text-neutral-500">{error.message}</p>
+    : <Navigate to="/" replace />;
   const tplParam = sp.get("template");
   const tpl: Template = tplParam === "hero" || tplParam === "split" || tplParam === "classic" ? tplParam : a.template;
-  const open: OpenFn = (seeds, index, group) => setLb({ seeds, index, group });
-  const related = publishedArticles.filter((x) => x.id !== a.id).slice(0, 3);
+  const related = (more?.items ?? []).filter((x) => x.id !== a.id).slice(0, 3);
 
   return (
     <>
@@ -108,9 +122,9 @@ export function Article() {
         </aside>
 
         {/* tengah: konten */}
-        <article className="mx-auto w-full max-w-[680px] 3xl:max-w-[720px]">
+        <article ref={bodyRef} className="mx-auto w-full max-w-[680px] 3xl:max-w-[720px]">
           <AdSlot size="inline" slot="ad7" className="mb-10" />
-          <Blocks blocks={a.body} open={open} />
+          <Reader content={{ type: "doc", content: a.body }} />
           {a.references.length > 0 && (
             <section aria-labelledby="referensi" className="mt-12 border-t border-neutral-200 pt-10">
               <h2 id="referensi" className="font-display text-3xl font-extrabold tracking-[-0.03em]">Referensi</h2>
@@ -127,10 +141,10 @@ export function Article() {
 
       <div className="wrap mt-20 lg:mt-28"><AdSlot slot="ad3" /></div>
 
-      <section className="wrap mt-20 lg:mt-28" aria-labelledby="terkait">
+      {related.length > 0 && <section className="wrap mt-20 lg:mt-28" aria-labelledby="terkait">
         <h2 id="terkait" className="display text-4xl sm:text-5xl">Artikel terkait</h2>
         <div className="mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">{related.map((r) => <CardSmall key={r.id} a={r} />)}</div>
-      </section>
+      </section>}
 
       {/* mobile & tablet: tombol daftar isi → drawer */}
       {toc.length > 0 && (
@@ -150,7 +164,6 @@ export function Article() {
         </>
       )}
 
-      <Lightbox state={lb} onChange={setLb} />
     </>
   );
 }

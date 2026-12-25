@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import { MotionConfig } from "motion/react";
@@ -14,8 +15,11 @@ import { ArticleStats, StatsAll } from "@/pages/admin/Stats";
 import { Ads, Categories, SettingsPage } from "@/pages/admin/Manage";
 import { ProfilePage } from "@/pages/admin/Profile";
 import { EditorPage } from "@/pages/admin/EditorPage";
+import { RequireAuth } from "@/layouts/RequireAuth";
+import { initAuth } from "@/lib/auth";
 
 export default function App() {
+  useEffect(() => { void initAuth(); }, []);
   return (
     <MotionConfig reducedMotion="user">
     <BrowserRouter>
@@ -28,17 +32,19 @@ export default function App() {
           <Route path="tentang" element={<About />} />
         </Route>
         <Route path="admin/login" element={<Login />} />
-        <Route path="admin/artikel/baru" element={<EditorPage />} />
-        <Route path="admin/artikel/:id/edit" element={<EditorPage />} />
-        <Route path="admin" element={<AdminLayout />}>
-          <Route index element={<Dashboard />} />
-          <Route path="artikel" element={<Articles />} />
-          <Route path="artikel/:id/statistik" element={<ArticleStats />} />
-          <Route path="statistik" element={<StatsAll />} />
-          <Route path="kategori" element={<Categories />} />
-          <Route path="iklan" element={<Ads />} />
-          <Route path="profil" element={<ProfilePage />} />
-          <Route path="pengaturan" element={<SettingsPage />} />
+        <Route element={<RequireAuth />}>
+          <Route path="admin/artikel/baru" element={<EditorPage />} />
+          <Route path="admin/artikel/:id/edit" element={<EditorPage />} />
+          <Route path="admin" element={<AdminLayout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="artikel" element={<Articles />} />
+            <Route path="artikel/:id/statistik" element={<ArticleStats />} />
+            <Route path="statistik" element={<StatsAll />} />
+            <Route path="kategori" element={<Categories />} />
+            <Route path="iklan" element={<Ads />} />
+            <Route path="profil" element={<ProfilePage />} />
+            <Route path="pengaturan" element={<SettingsPage />} />
+          </Route>
         </Route>
       </Routes>
     </BrowserRouter>

@@ -2,11 +2,10 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { isAuthed } from "@/layouts/AdminLayout";
+import { ApiError } from "@/lib/api";
+import { login, useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-
-const DEMO = { email: "demo@blanc.id", pw: "blanc123" };
 
 export function Login() {
   const nav = useNavigate();
@@ -15,14 +14,22 @@ export function Login() {
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [err, setErr] = useState("");
-  if (isAuthed()) return <Navigate to="/admin" replace />;
+  const { status } = useAuth();
+  if (status === "authed") return <Navigate to="/admin" replace />;
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.includes("@")) return setErr("Masukkan email yang valid.");
-    if (email.trim().toLowerCase() !== DEMO.email || pw !== DEMO.pw) return setErr("Email atau kata sandi salah.");
     setErr(""); setBusy(true);
-    setTimeout(() => { localStorage.setItem("blanc_auth", "1"); if (!localStorage.getItem("blanc_profile")) localStorage.setItem("blanc_profile", JSON.stringify({ name: "Muhammad", email: DEMO.email, avatar: null })); toast.success("Selamat datang kembali."); nav("/admin"); }, 700);
+    try {
+      await login(email.trim().toLowerCase(), pw);
+      toast.success("Selamat datang kembali.");
+      nav("/admin");
+    } catch (error) {
+      setErr(error instanceof ApiError ? error.message : "Gagal masuk. Coba lagi.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -58,12 +65,6 @@ export function Login() {
             {err && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>}
             <Button className="h-11 w-full" disabled={busy}>{busy ? <Loader2 className="size-4 animate-spin" /> : "Masuk"}</Button>
           </form>
-
-          <div className="mt-6 rounded-md border border-dashed border-neutral-300 bg-neutral-50 p-4 text-sm">
-            <div className="label-mono mb-2">Akun demo</div>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono text-xs"><dt className="text-neutral-500">Email</dt><dd>{DEMO.email}</dd><dt className="text-neutral-500">Sandi</dt><dd>{DEMO.pw}</dd></dl>
-            <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => { setEmail(DEMO.email); setPw(DEMO.pw); setErr(""); }}>Isi otomatis</Button>
-          </div>
 
           <p className="mt-6 text-sm text-neutral-500"><Link to="/" className="font-medium text-neutral-950 underline underline-offset-4">Kembali ke blog</Link></p>
         </div>
