@@ -8,7 +8,7 @@ import type { Article } from "@/data/articles";
 import { createArticle, getAdmin, updateArticle } from "@/lib/blog";
 import { useAsync } from "@/lib/useAsync";
 import { slugify } from "@/lib/utils";
-import { getAutosaveMs } from "@/lib/settings";
+import { useSettings } from "@/lib/settings";
 import { editorExtensions } from "@/components/editor/extensions";
 import { SlashMenu } from "@/components/editor/SlashMenu";
 import { BubbleToolbar } from "@/components/editor/BubbleToolbar";
@@ -16,6 +16,7 @@ import { EditorToolbar } from "@/components/editor/EditorToolbar";
 import { BlockHandle } from "@/components/editor/BlockHandle";
 import { SettingsSheet, type Meta } from "@/components/editor/SettingsSheet";
 import { PreviewOverlay } from "@/components/editor/PreviewOverlay";
+import { PublishDialog } from "@/components/editor/PublishDialog";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -56,7 +57,7 @@ function Editor({ initial }: { initial: Article | null }) {
   // draf di browser hanya untuk tulisan baru yang belum pernah tersimpan di server
   const draft = useMemo(() => (initial ? null : loadDraft()), [initial]);
   const [title, setTitle] = useState(initial?.title ?? draft?.title ?? "");
-  const [meta, setMeta] = useState<Meta>(initial ? { ...emptyMeta, slug: initial.slug, category: initial.category, tags: initial.tags, template: initial.template, excerpt: initial.excerpt } : draft?.meta ?? emptyMeta);
+  const [meta, setMeta] = useState<Meta>(initial ? { ...emptyMeta, slug: initial.slug, category: initial.category, tags: initial.tags, template: initial.template, excerpt: initial.excerpt, cover: initial.cover, seoTitle: initial.seoTitle, seoDesc: initial.seoDesc } : draft?.meta ?? emptyMeta);
   const [status, setStatus] = useState<Status>(initial?.status ?? draft?.status ?? "draft");
   const idRef = useRef<string | undefined>(initial?.id);
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
@@ -72,7 +73,9 @@ function Editor({ initial }: { initial: Article | null }) {
   const slashKey = useRef<(e: KeyboardEvent) => boolean>(() => false);
   const timer = useRef<number>(undefined);
   const first = useRef(true);
-  const autosaveRef = useRef(getAutosaveMs());
+  const { autosaveMs } = useSettings();
+  const autosaveRef = useRef(autosaveMs);
+  autosaveRef.current = autosaveMs; // ikut berubah bila pengaturan selesai dimuat
   const idle = useRef<number>(undefined);
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const state = useRef({ title, meta, status });
@@ -93,6 +96,9 @@ function Editor({ initial }: { initial: Article | null }) {
         title: s.title.trim(),
         slug: s.meta.slug || undefined,
         excerpt: s.meta.excerpt,
+        cover: s.meta.cover,
+        seoTitle: s.meta.seoTitle,
+        seoDesc: s.meta.seoDesc,
         category: s.meta.category || null,
         tags: s.meta.tags,
         status: s.status,
@@ -160,8 +166,14 @@ function Editor({ initial }: { initial: Article | null }) {
     return () => window.removeEventListener("pagehide", h);
   }, [editor]);
 
-  // auto-slug dari judul selama slug belum diisi manual
-  useEffect(() => { setMeta((m) => (m.slug && m.slug !== slugify(title.slice(0, -1)) && m.slug !== slugify(title) ? m : { ...m, slug: slugify(title) })); }, [title]);
+  // Slug terisi otomatis dari judul. Berhenti mengikuti judul bila slug diubah manual,
+  // atau bila tulisan sudah terbit (mengubah slug akan memutus tautan yang sudah beredar).
+  const slugManual = useRef(initial?.status === "published");
+  useEffect(() => { if (!slugManual.current) setMeta((m) => (m.slug === slugify(title) ? m : { ...m, slug: slugify(title) })); }, [title]);
+  const changeMeta = (m: Meta) => {
+    if (m.slug !== state.current.meta.slug) slugManual.current = m.slug !== "";
+    setMeta(m);
+  };
 
   const saveNow = useCallback(async () => {
     if (!editor) return;
@@ -181,12 +193,23 @@ function Editor({ initial }: { initial: Article | null }) {
     return () => window.removeEventListener("keydown", k);
   }, [editor, saveNow]);
 
-  const publish = async () => {
+  // Klik "Terbitkan" membuka dialog konfirmasi (sekalian isi thumbnail); penerbitan sebenarnya di confirmPublish.
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const publish = () => {
     if (!title.trim() || !editor) { toast.error("Beri judul dulu ya."); titleRef.current?.focus(); return; }
+    setConfirmOpen(true);
+  };
+  const confirmPublish = async () => {
+    if (!editor) return;
+    setPublishing(true);
     clearTimeout(timer.current);
     setSaveState("saving");
     setStatus("published");
-    if (await persist(editor.getJSON(), { status: "published" })) toast.success("Tulisan diterbitkan", { description: "Sudah bisa dibaca di Blanc." });
+    const ok = await persist(editor.getJSON(), { status: "published" });
+    setPublishing(false);
+    if (ok) { setConfirmOpen(false); toast.success("Tulisan diterbitkan", { description: "Sudah bisa dibaca di Blanc." }); }
+    else setStatus("draft");
   };
 
   const [previewKey, setPreviewKey] = useState(0);
@@ -194,7 +217,7 @@ function Editor({ initial }: { initial: Article | null }) {
 
   return (
     <div className={`min-h-screen bg-white ${focus ? "editor-focus" : ""}`} onMouseMove={() => focus && setFocus(false)}>
-      {editor && <EditorToolbar editor={editor} saveState={saveState} words={words} onPreview={openPreview} onSettings={() => setSheet(true)} onPublish={publish} status={<Select value={status} onValueChange={(v) => setStatus(v as Status)}>
+      {editor && <EditorToolbar editor={editor} saveState={saveState} words={words} onPreview={openPreview} onSettings={() => setSheet(true)} onPublish={publish} status={<Select value={status} onValueChange={(v) => (v === "published" && status !== "published" ? publish() : setStatus(v as Status))}>
             <SelectTrigger aria-label="Status" className="w-32"><SelectValue /></SelectTrigger>
             <SelectContent><SelectGroup>{(Object.keys(statusLabel) as Status[]).map((k) => <SelectItem key={k} value={k}>{statusLabel[k]}</SelectItem>)}</SelectGroup></SelectContent>
           </Select>} />}
@@ -216,7 +239,8 @@ function Editor({ initial }: { initial: Article | null }) {
           <BlockHandle editor={editor} />
         </>
       )}
-      <SettingsSheet open={sheet} meta={meta} onChange={setMeta} onClose={() => setSheet(false)} />
+      <PublishDialog open={confirmOpen} meta={meta} hasBody={words > 0} busy={publishing} onChange={setMeta} onConfirm={confirmPublish} onClose={() => setConfirmOpen(false)} />
+      <SettingsSheet open={sheet} meta={meta} onChange={changeMeta} onClose={() => setSheet(false)} />
       <PreviewOverlay key={previewKey} open={preview} title={title} meta={meta} content={doc} onClose={() => setPreview(false)} />
     </div>
   );

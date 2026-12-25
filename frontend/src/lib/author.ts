@@ -14,6 +14,12 @@ function load() {
     .catch(() => { started = false; });
 }
 
+/** Muat ulang data penulis (setelah nama/GitHub diubah di Pengaturan). */
+export function refreshAuthor() {
+  started = false;
+  load();
+}
+
 /** `null` selama data belum dimuat. */
 export function useAuthor() {
   load();

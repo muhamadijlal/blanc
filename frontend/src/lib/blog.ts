@@ -1,14 +1,20 @@
 // Fungsi-fungsi untuk memanggil endpoint artikel dan kategori.
 import type { JSONContent } from "@tiptap/core";
 import type { Article, Status, Template } from "@/data/articles";
-import { del, get, getPage, post, put, qs, type PageMeta } from "./api";
+import { ASSET_ORIGIN, del, get, getPage, post, put, qs, type PageMeta } from "./api";
 
-export interface Author { name: string; github: string | null; githubUrl: string | null }
+/** Path gambar dari server ("/uploads/x.jpg") jadi alamat lengkap; alamat lain dibiarkan. */
+export const assetUrl = (src?: string | null) => (src?.startsWith("/uploads/") ? ASSET_ORIGIN + src : src ?? undefined);
+
+/** Unggah gambar ke server, hasilnya path yang disimpan di artikel (cover). */
+export const uploadImage = (file: File) => post<{ url: string }>("/admin/uploads", file).then((r) => r.url);
+
+export interface Author { name: string; github: string | null; githubUrl: string | null; avatar: string | null }
 export interface Category { id: number; slug: string; name: string }
 
 /** bentuk artikel dari API (id angka, uniqueViews) */
-interface ApiArticle extends Omit<Article, "id" | "unique" | "category" | "body" | "references"> {
-  id: number; uniqueViews: number; category: string | null; body?: JSONContent[]; references?: string[];
+interface ApiArticle extends Omit<Article, "id" | "unique" | "category" | "body" | "references" | "seoTitle" | "seoDesc"> {
+  seoTitle?: string; seoDesc?: string; id: number; uniqueViews: number; category: string | null; body?: JSONContent[]; references?: string[];
 }
 
 const toArticle = (a: ApiArticle): Article => ({
@@ -16,6 +22,8 @@ const toArticle = (a: ApiArticle): Article => ({
   id: String(a.id),
   unique: a.uniqueViews,
   category: a.category ?? "",
+  seoTitle: a.seoTitle ?? "",
+  seoDesc: a.seoDesc ?? "",
   categoryName: a.categoryName ?? "",
   body: a.body ?? [],
   references: a.references ?? [],
@@ -52,7 +60,7 @@ export async function listAllAdmin(): Promise<Article[]> {
 
 export interface ArticleInput {
   title?: string; slug?: string; excerpt?: string; category?: string | null; tags?: string[];
-  status?: Status; template?: Template; readMin?: number; body?: JSONContent[]; references?: string[];
+  status?: Status; template?: Template; cover?: string | null; seoTitle?: string; seoDesc?: string; readMin?: number; body?: JSONContent[]; references?: string[];
 }
 export const createArticle = (input: ArticleInput) => post<ApiArticle>("/admin/articles", input).then(toArticle);
 export const updateArticle = (id: string, input: ArticleInput) => put<ApiArticle>(`/admin/articles/${id}`, input).then(toArticle);

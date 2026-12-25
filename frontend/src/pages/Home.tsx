@@ -49,7 +49,7 @@ export function Home() {
             <p className="max-w-xl text-lg text-neutral-500 lg:text-xl">{hero.excerpt}</p>
             <Button asChild className="w-fit"><Link to={`/tulisan/${hero.slug}`}>Baca tulisan <ArrowRight className="size-4" /></Link></Button>
           </div>
-          <ImageBox seed={hero.seed} className="mt-10 aspect-[4/3] sm:aspect-[16/10] lg:aspect-[21/9]" />
+          <ImageBox seed={hero.seed} src={hero.cover} className="mt-10 aspect-[4/3] sm:aspect-[16/10] lg:aspect-[21/9]" />
         </section>
       )}
 

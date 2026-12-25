@@ -1,27 +1,16 @@
-import { useEffect, useState } from "react";
 import { initialAds } from "@/data/articles";
+import { useSettings } from "./settings";
 
-const KEY = "blanc_ads";
-export type Ad = (typeof initialAds)[number];
+export type Ad = (typeof initialAds)[number] & { image: string | null; link: string | null };
 
-export function loadAds(): Ad[] {
-  try {
-    const saved: Record<string, boolean> = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-    return initialAds.map((a) => ({ ...a, active: saved[a.id] ?? a.active }));
-  } catch { return initialAds; }
+/** Daftar slot iklan beserta status aktifnya (dari pengaturan di database). */
+export function useAds(): Ad[] {
+  const { ads, adCreatives } = useSettings();
+  return initialAds.map((a) => ({ ...a, active: ads[a.id] ?? a.active, image: adCreatives[a.id]?.image ?? null, link: adCreatives[a.id]?.link ?? null }));
 }
-export function saveAds(ads: Ad[]) {
-  localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(ads.map((a) => [a.id, a.active]))));
-  window.dispatchEvent(new Event("blanc:ads"));
-}
-/** true jika slot iklan aktif (mengikuti pengaturan di Blanc Studio) */
-export function useAdActive(id?: string) {
-  const [on, setOn] = useState(() => (id ? (loadAds().find((a) => a.id === id)?.active ?? true) : true));
-  useEffect(() => {
-    if (!id) return;
-    const f = () => setOn(loadAds().find((a) => a.id === id)?.active ?? true);
-    window.addEventListener("blanc:ads", f);
-    return () => window.removeEventListener("blanc:ads", f);
-  }, [id]);
-  return on;
+
+/** Slot iklan berdasarkan id. Tanpa id (atau id tidak dikenal) dianggap aktif dan belum berisi iklan. */
+export function useAd(id?: string): Pick<Ad, "active" | "image" | "link"> {
+  const ads = useAds();
+  return ads.find((a) => a.id === id) ?? { active: true, image: null, link: null };
 }

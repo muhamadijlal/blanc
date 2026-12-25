@@ -19,16 +19,21 @@ export const setAccessToken = (token: string | null) => { accessToken = token; }
 let onSessionExpired: () => void = () => {};
 export const setSessionExpiredHandler = (fn: () => void) => { onSessionExpired = fn; };
 
+/** alamat server (tanpa /api), untuk gambar unggahan */
+export const ASSET_ORIGIN = new URL(BASE).origin;
+
 async function send(path: string, method: string, body?: unknown): Promise<Response> {
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isFile = body instanceof Blob; // file dikirim apa adanya, bukan JSON
+  if (isFile) headers["Content-Type"] = body.type;
+  else if (body !== undefined) headers["Content-Type"] = "application/json";
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   try {
     return await fetch(`${BASE}${path}`, {
       method,
       headers,
       credentials: "include", // kirim cookie refresh token
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isFile ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, "Tidak bisa terhubung ke server. Pastikan backend berjalan.");

@@ -5,6 +5,7 @@ import { PublicSkeleton, useRouteLoading } from "@/components/RouteLoader";
 import { Menu, Search, X } from "lucide-react";
 import { Logo } from "@/components/blog/ui";
 import { SearchPalette } from "@/components/blog/SearchPalette";
+import { useSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -19,6 +20,14 @@ export function PublicLayout() {
   const [menu, setMenu] = useState(false);
   const loc = useLocation();
   const loading = useRouteLoading(650);
+  const { seoDescription } = useSettings();
+
+  // deskripsi SEO situs (dari Pengaturan)
+  useEffect(() => {
+    let tag = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (!tag) { tag = document.createElement("meta"); tag.name = "description"; document.head.appendChild(tag); }
+    if (seoDescription) tag.content = seoDescription;
+  }, [seoDescription]);
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {

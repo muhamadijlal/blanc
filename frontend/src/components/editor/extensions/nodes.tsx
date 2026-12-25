@@ -3,7 +3,7 @@ import { Node, mergeAttributes } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { NodeViewContent, NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
 import { ImagePlus, Link2, Minus, Plus } from "lucide-react";
-import { ImageBox } from "@/components/blog/ui";
+import { AdSlot, ImageBox } from "@/components/blog/ui";
 import { cn } from "@/lib/utils";
 
 const readFile = (file: File) => new Promise<string>((res) => { const r = new FileReader(); r.onload = () => res(r.result as string); r.readAsDataURL(file); });
@@ -152,11 +152,14 @@ export const AdBlock = Node.create({
   draggable: true,
   parseHTML: () => [{ tag: "div.ad-block" }],
   renderHTML: () => ["div", { class: "ad-block" }],
-  addNodeView: () => ReactNodeViewRenderer(() => (
+  // Di editor: penanda posisi. Di halaman baca: iklan sungguhan (slot "tengah konten").
+  addNodeView: () => ReactNodeViewRenderer(({ editor }: NodeViewProps) => (
     <NodeViewWrapper data-drag-handle className="my-8">
-      <div className="flex h-24 flex-col items-center justify-center gap-1 rounded-sm bg-neutral-100" contentEditable={false}>
-        <span className="label-mono">Iklan</span><span className="text-sm text-neutral-400">Slot iklan</span>
-      </div>
+      {editor.isEditable ? (
+        <div className="flex h-24 flex-col items-center justify-center gap-1 rounded-sm bg-neutral-100" contentEditable={false}>
+          <span className="label-mono">Iklan</span><span className="text-sm text-neutral-400">Iklan tampil di sini</span>
+        </div>
+      ) : <AdSlot size="inline" slot="ad2" />}
     </NodeViewWrapper>
   )),
 });

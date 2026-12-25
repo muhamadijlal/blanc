@@ -4,6 +4,7 @@ import type { JSONContent } from "@tiptap/core";
 import { Monitor, Smartphone, X } from "lucide-react";
 import { useCategories } from "@/lib/categories";
 import { Reader } from "./Reader";
+import { assetUrl } from "@/lib/blog";
 import { cn } from "@/lib/utils";
 import type { Meta } from "./SettingsSheet";
 import { Button } from "@/components/ui/button";
@@ -38,7 +39,7 @@ export function PreviewOverlay({ open, title, meta, content, onClose }: { open: 
                   {meta.category && <div className="label-mono">{nameOf(meta.category)}</div>}
                   <h1 className="display mt-3 text-4xl md:text-6xl">{title || "Tanpa judul"}</h1>
                   {meta.excerpt && <p className="mt-5 text-xl leading-snug text-neutral-500">{meta.excerpt}</p>}
-                  {meta.cover && <img src={meta.cover} alt="" className="mt-8 w-full rounded-sm" />}
+                  {meta.cover && <img src={assetUrl(meta.cover)} alt="" className="mt-8 w-full rounded-sm" />}
                   <div className="mt-10"><Reader content={content} /></div>
                 </div>
               </article>

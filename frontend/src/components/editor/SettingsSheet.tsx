@@ -1,9 +1,10 @@
-import { useRef, useState } from "react";
-import { ImagePlus, X } from "lucide-react";
+import { useState } from "react";
+import { X } from "lucide-react";
 import type { Template } from "@/data/articles";
 import { useCategories } from "@/lib/categories";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { CoverPicker } from "./CoverPicker";
 import { Combobox } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -38,9 +39,7 @@ const Field = ({ label, children, hint }: { label: string; children: React.React
 export function SettingsSheet({ open, meta, onChange, onClose }: { open: boolean; meta: Meta; onChange: (m: Meta) => void; onClose: () => void }) {
   const { categories } = useCategories();
   const [tag, setTag] = useState("");
-  const file = useRef<HTMLInputElement>(null);
   const set = <K extends keyof Meta>(k: K, v: Meta[K]) => onChange({ ...meta, [k]: v });
-  const pickCover = (f?: File) => { if (!f) return; const r = new FileReader(); r.onload = () => set("cover", r.result as string); r.readAsDataURL(f); if (file.current) file.current.value = ""; };
   const addTag = () => { const t = tag.trim().toLowerCase(); if (t && !meta.tags.includes(t)) set("tags", [...meta.tags, t]); setTag(""); };
 
   return (
@@ -51,13 +50,7 @@ export function SettingsSheet({ open, meta, onChange, onClose }: { open: boolean
           <SheetDescription className="sr-only">Cover, slug, kategori, tag, template, dan SEO tulisan</SheetDescription>
         </SheetHeader>
         <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
-              <Field label="Cover">
-                <button type="button" onClick={() => file.current?.click()} className="group relative grid aspect-[16/9] w-full place-items-center overflow-hidden rounded-md border border-dashed border-neutral-300 bg-neutral-50 text-sm text-neutral-500 hover:border-neutral-500">
-                  {meta.cover ? <img src={meta.cover} alt="Cover" className="size-full object-cover" /> : <span className="flex items-center gap-2"><ImagePlus className="size-4" /> Unggah gambar cover</span>}
-                </button>
-                <input ref={file} type="file" accept="image/*" hidden onChange={(e) => pickCover(e.target.files?.[0])} />
-                {meta.cover && <button type="button" onClick={() => set("cover", null)} className="mt-1.5 text-xs text-neutral-500 underline underline-offset-4">Hapus cover</button>}
-              </Field>
+              <Field label="Thumbnail"><CoverPicker value={meta.cover} onChange={(v) => set("cover", v)} /></Field>
               <Field label="Slug" hint="Alamat tulisan, mis. /tulisan/judul-kamu"><Input className="font-mono" value={meta.slug} onChange={(e) => set("slug", e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-"))} placeholder="judul-kamu" /></Field>
               <Field label="Kategori">
                 <Combobox value={meta.category} onValueChange={(v) => set("category", v)} placeholder="Pilih kategori" searchPlaceholder="Cari kategori…" emptyText="Kategori tidak ditemukan." options={categories.map((c) => ({ value: c.slug, label: c.name }))} />

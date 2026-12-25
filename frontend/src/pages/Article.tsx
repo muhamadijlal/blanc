@@ -3,7 +3,9 @@ import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion, useScroll, useSpring } from "motion/react";
 import { Link2, List, X } from "lucide-react";
 import { toast } from "sonner";
-import { author, type Article as TArticle, type Template } from "@/data/articles";
+import { useSettings } from "@/lib/settings";
+import { useAuthor } from "@/lib/author";
+import { type Article as TArticle, type Template } from "@/data/articles";
 import { addView, getPublic, listPublic } from "@/lib/blog";
 import { useAsync } from "@/lib/useAsync";
 import { Reader } from "@/components/editor/Reader";
@@ -14,19 +16,21 @@ import { fmtDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
 function AuthorCard({ a, compact }: { a: TArticle; compact?: boolean }) {
+  const { authorBio, authorRole } = useSettings();
+  const author = useAuthor();
   const share = () => { navigator.clipboard?.writeText(location.href); toast.success("Tautan disalin"); };
   return (
     <div className={compact ? "flex items-center gap-4" : "space-y-6"}>
       <div className="flex items-center gap-3">
-        <div className="size-12 shrink-0 overflow-hidden rounded-full"><ImageBox seed={2} className="h-full !rounded-none" label="Foto penulis" /></div>
+        <div className="size-12 shrink-0 overflow-hidden rounded-full"><ImageBox seed={2} src={author?.avatar} className="h-full !rounded-none" label="Foto penulis" /></div>
         <div>
           <div className="font-semibold"><AuthorName /></div>
-          <div className="text-xs text-neutral-500">Penulis</div>
+          <div className="text-xs text-neutral-500">{authorRole}</div>
         </div>
       </div>
       {!compact && (
         <>
-          <p className="text-sm leading-relaxed text-neutral-500">{author.bio}</p>
+          <p className="text-sm leading-relaxed text-neutral-500">{authorBio}</p>
           <dl className="space-y-3 border-t border-neutral-200 pt-5 text-sm">
             {[["Terbit", fmtDate(a.date)], ["Waktu baca", `${a.readMin} menit`], ["Kategori", a.categoryName]].map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4"><dt className="label-mono">{k}</dt><dd className="font-mono text-[13px]">{v}</dd></div>
@@ -46,7 +50,7 @@ function Head({ a, tpl }: { a: TArticle; tpl: Template }) {
   if (tpl === "hero")
     return (
       <header className="relative flex min-h-[88svh] items-end">
-        <ImageBox seed={4} className="absolute inset-0 !rounded-none" />
+        <ImageBox seed={4} src={a.cover} className="absolute inset-0 !rounded-none" />
         <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/80 via-neutral-950/20 to-transparent" />
         <div className="wrap relative pb-10 pt-32 text-white lg:pb-16">
           <span className="label-mono !text-neutral-300">{a.categoryName} · {fmtDate(a.date)} · {a.readMin} menit baca</span>
@@ -63,7 +67,7 @@ function Head({ a, tpl }: { a: TArticle; tpl: Template }) {
           <h1 className="display mt-5 text-[clamp(2.5rem,6vw,6rem)]">{a.title}</h1>
           <p className="mt-6 max-w-xl text-lg text-neutral-500 lg:text-xl">{a.excerpt}</p>
         </div>
-        <ImageBox seed={a.seed} className="aspect-[4/5] sm:aspect-[4/3] lg:aspect-[4/5]" />
+        <ImageBox seed={a.seed} src={a.cover} className="aspect-[4/5] sm:aspect-[4/3] lg:aspect-[4/5]" />
       </header>
     );
   return (
@@ -71,7 +75,7 @@ function Head({ a, tpl }: { a: TArticle; tpl: Template }) {
       <nav className="label-mono flex items-center gap-2" aria-label="Breadcrumb"><Link to="/" className="hover:text-neutral-950">Beranda</Link> / <Link to={`/kategori/${a.category}`} className="!text-neutral-950">{a.categoryName}</Link></nav>
       <h1 className="display mt-6 max-w-[18ch] text-[clamp(2.5rem,7vw,6.5rem)] 3xl:text-[8rem]">{a.title}</h1>
       <p className="mt-6 max-w-3xl text-lg text-neutral-500 lg:text-2xl">{a.excerpt}</p>
-      <ImageBox seed={a.seed} className="mt-10 aspect-[4/3] sm:aspect-[16/9] lg:aspect-[21/9]" />
+      <ImageBox seed={a.seed} src={a.cover} className="mt-10 aspect-[4/3] sm:aspect-[16/9] lg:aspect-[21/9]" />
     </header>
   );
 }
@@ -90,7 +94,8 @@ export function Article() {
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.001 });
 
-  useEffect(() => { if (a) document.title = `${a.title} — Blanc`; }, [a]);
+  const { siteName } = useSettings();
+  useEffect(() => { if (a) document.title = `${a.seoTitle || a.title} — ${siteName}`; }, [a, siteName]);
 
   // hitung satu view per kunjungan (ref mencegah dobel saat StrictMode di mode dev)
   const counted = useRef("");
@@ -106,6 +111,9 @@ export function Article() {
     : <Navigate to="/" replace />;
   const tplParam = sp.get("template");
   const tpl: Template = tplParam === "hero" || tplParam === "split" || tplParam === "classic" ? tplParam : a.template;
+  // Iklan "tengah konten": otomatis di tengah isi tulisan, kecuali penulis sudah menaruh blok iklan sendiri di editor.
+  const hasManualAd = a.body.some((n) => n.type === "adBlock");
+  const split = !hasManualAd && a.body.length >= 6 ? Math.ceil(a.body.length / 2) : 0;
   const related = (more?.items ?? []).filter((x) => x.id !== a.id).slice(0, 3);
 
   return (
@@ -124,7 +132,15 @@ export function Article() {
         {/* tengah: konten */}
         <article ref={bodyRef} className="mx-auto w-full max-w-[680px] 3xl:max-w-[720px]">
           <AdSlot size="inline" slot="ad7" className="mb-10" />
-          <Reader content={{ type: "doc", content: a.body }} />
+          {split ? (
+            <>
+              <Reader content={{ type: "doc", content: a.body.slice(0, split) }} />
+              <AdSlot size="inline" slot="ad2" className="my-10" />
+              <Reader content={{ type: "doc", content: a.body.slice(split) }} />
+            </>
+          ) : (
+            <Reader content={{ type: "doc", content: a.body }} />
+          )}
           {a.references.length > 0 && (
             <section aria-labelledby="referensi" className="mt-12 border-t border-neutral-200 pt-10">
               <h2 id="referensi" className="font-display text-3xl font-extrabold tracking-[-0.03em]">Referensi</h2>

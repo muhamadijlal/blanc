@@ -21,14 +21,14 @@ export interface Article {
   status: Status;
   seed: number;
   template: Template;
+  /** path gambar thumbnail ("/uploads/…"), null = pakai gambar pola bawaan */
+  cover: string | null;
+  seoTitle: string;
+  seoDesc: string;
   /** isi artikel = daftar node dokumen Tiptap (doc.content) */
   body: JSONContent[];
   references: string[];
 }
-
-export const author = {
-  bio: "Menulis apa pun yang sedang berputar di kepala. Tidak ada jadwal, tidak ada tema tunggal.",
-};
 
 export const initialAds = [
   { id: "ad1", name: "Beranda — banner bawah", size: "1312 × 120", active: true },
