@@ -7,11 +7,11 @@ import { slugify } from "../utils/slugify.js";
 
 const SUMMARY_COLUMNS = `
   a.id, a.slug, a.title, a.excerpt, a.tags, a.status, a.seed, a.template,
-  a.published_at AS date, a.read_min AS readMin,
+  a.cover, a.published_at AS date, a.read_min AS readMin,
   a.views, a.unique_views AS uniqueViews,
   c.slug AS category, c.name AS categoryName`;
 
-const DETAIL_COLUMNS = `${SUMMARY_COLUMNS}, a.body, a.refs`;
+const DETAIL_COLUMNS = `${SUMMARY_COLUMNS}, a.seo_title AS seoTitle, a.seo_desc AS seoDesc, a.body, a.refs`;
 
 const FROM = "FROM articles a LEFT JOIN categories c ON c.id = a.category_id";
 
@@ -93,17 +93,44 @@ export async function getById(id) {
 
 // ---------- Menulis ----------
 
+/** Isi dokumen Tiptap punya teks sungguhan (bukan hanya paragraf kosong)? */
+const hasText = (nodes) => nodes.some((n) => (n.text ?? "").trim() || hasText(n.content ?? []));
+
+/** Syarat sebelum artikel boleh berstatus "published". Mengembalikan daftar yang belum lengkap. */
+function missingForPublish(a) {
+  const missing = [];
+  const need = (ok, field, message) => { if (!ok) missing.push({ field, message }); };
+  need(a.title?.trim(), "title", "Judul");
+  need(hasText(a.body ?? []), "body", "Isi tulisan");
+  need(a.cover, "cover", "Thumbnail");
+  need(a.excerpt?.trim(), "excerpt", "Ringkasan");
+  need(a.category, "category", "Kategori");
+  need(a.seoTitle?.trim(), "seoTitle", "Judul SEO");
+  need(a.seoDesc?.trim(), "seoDesc", "Deskripsi SEO");
+  return missing;
+}
+
+function assertPublishable(a, previousStatus) {
+  // Dicek saat akan diterbitkan. Tulisan yang sudah terbit tetap bisa diedit/disimpan seperti biasa.
+  if (a.status !== "published" || previousStatus === "published") return;
+  const missing = missingForPublish(a);
+  if (missing.length) {
+    throw AppError.badRequest(`Belum bisa diterbitkan. Lengkapi dulu: ${missing.map((m) => m.message).join(", ")}`, missing);
+  }
+}
+
 export async function create(data) {
   const slug = await makeUniqueSlug(data.slug ?? slugify(data.title));
   const categoryId = await findCategoryId(data.category);
+  assertPublishable(data);
 
   const result = await query(
     `INSERT INTO articles
-       (slug, title, excerpt, category_id, tags, published_at, read_min, status, seed, template, body, refs)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (slug, title, excerpt, category_id, tags, published_at, read_min, status, seed, template, cover, seo_title, seo_desc, body, refs)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       slug, data.title, data.excerpt, categoryId, JSON.stringify(data.tags), data.date,
-      data.readMin, data.status, data.seed, data.template,
+      data.readMin, data.status, data.seed, data.template, data.cover, data.seoTitle, data.seoDesc,
       JSON.stringify(data.body), JSON.stringify(data.references),
     ],
   );
@@ -114,15 +141,16 @@ export async function update(id, changes) {
   const current = await getById(id);
   const data = { ...current, ...changes };
   const categoryId = await findCategoryId(data.category);
+  assertPublishable(data, current.status);
 
   await query(
     `UPDATE articles SET
        slug = ?, title = ?, excerpt = ?, category_id = ?, tags = ?, published_at = ?,
-       read_min = ?, status = ?, seed = ?, template = ?, body = ?, refs = ?
+       read_min = ?, status = ?, seed = ?, template = ?, cover = ?, seo_title = ?, seo_desc = ?, body = ?, refs = ?
      WHERE id = ?`,
     [
       data.slug, data.title, data.excerpt, categoryId, JSON.stringify(data.tags), data.date,
-      data.readMin, data.status, data.seed, data.template,
+      data.readMin, data.status, data.seed, data.template, data.cover, data.seoTitle, data.seoDesc,
       JSON.stringify(data.body), JSON.stringify(data.references), id,
     ],
   );

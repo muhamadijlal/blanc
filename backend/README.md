@@ -84,6 +84,10 @@ Format respons:
 | GET | `/api/articles?page=&limit=&category=&q=` | publik | Daftar artikel terbit |
 | GET | `/api/articles/:slug` | publik | Detail artikel terbit |
 | POST | `/api/articles/:slug/views` | publik | Catat views. Pengunjung yang sama dihitung sekali per hari; views admin yang login diabaikan |
+| – | status `published` | login | Untuk menerbitkan (`status: "published"`), artikel wajib punya isi, `cover`, `excerpt`, `category`, `seoTitle`, dan `seoDesc`. Kalau kurang, API menjawab 400 berisi daftar yang belum lengkap |
+| GET | `/api/settings` | publik | Pengaturan blog (tabel `settings`): nama, tagline, bio, SEO, autosave, slot iklan |
+| PUT | `/api/admin/settings` | login | Ubah sebagian pengaturan. Juga menerima `authorName`, `github`, `avatar` (disimpan di tabel `users`) dan `adCreatives` (`{ ad1: { image, link } }`, gambar dan link tujuan tiap slot iklan) |
+| POST | `/api/admin/uploads` | login | Unggah gambar (body = file, `Content-Type` = jenis gambar, maks 5 MB). Hasil: `{ url: "/uploads/xxx.jpg" }`, dipakai sebagai `cover` artikel. File tersimpan di `backend/uploads/` |
 | GET | `/api/admin/stats/views?days=30&articleId=` | login | Views per hari (tanpa `articleId` = semua artikel) |
 | GET | `/api/admin/articles?status=&page=&q=` | login | Semua artikel (termasuk draf) |
 | GET / POST / PUT / DELETE | `/api/admin/articles`, `/api/admin/articles/:id` | login | Kelola artikel |

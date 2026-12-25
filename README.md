@@ -156,7 +156,7 @@ docs/                   # tangkapan layar untuk README
 
 - **Gambar tanpa aset.** `Art` memakai generator angka acak berbasis seed untuk menyusun SVG dari palet pilihan. Seed yang sama selalu menghasilkan gambar yang sama.
 - **Data dari API.** Artikel dan kategori diambil lewat `src/lib/blog.ts` (klien HTTP di `src/lib/api.ts`). Isi artikel disimpan sebagai dokumen Tiptap di database.
-- **Penyimpanan lokal.** Draf dan preferensi ada di `localStorage`: `blanc_draft` (draf tulisan baru), `blanc_profile`, `blanc_ads`, `blanc_autosave_ms`, `blanc_recent_search`. Hapus kuncinya untuk kembali ke kondisi awal.
+- **Penyimpanan lokal.** Draf dan preferensi ada di `localStorage`: `blanc_draft` (draf tulisan baru), `blanc_profile`, `blanc_recent_search`. Pengaturan blog (nama, bio, SEO, foto penulis, autosave, slot iklan) tersimpan di tabel `settings` dan `users`, bukan di browser. Hapus kuncinya untuk kembali ke kondisi awal.
 
 ## Mengubah konten
 
