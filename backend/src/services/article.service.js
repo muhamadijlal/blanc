@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { query } from "../config/database.js";
 import { AppError } from "../utils/AppError.js";
 import { slugify } from "../utils/slugify.js";
@@ -49,7 +50,7 @@ async function makeUniqueSlug(base, ignoreId = 0) {
  * Daftar artikel dengan filter dan pagination.
  * `publicOnly` = true -> hanya artikel terbit (untuk pembaca). false -> semua status (untuk admin).
  */
-export async function list({ page, limit, category, q, status }, { publicOnly }) {
+export async function list({ page, limit, category, q, status, sort = "latest" }, { publicOnly }) {
   const where = [];
   const params = [];
 
@@ -65,9 +66,10 @@ export async function list({ page, limit, category, q, status }, { publicOnly })
 
   // page & limit sudah divalidasi menjadi angka bulat, jadi aman ditulis langsung (LIMIT tidak bisa memakai `?`).
   const offset = (page - 1) * limit;
+  const orderBy = sort === "popular" ? "a.views DESC, a.id DESC" : "a.published_at DESC, a.id DESC";
   const rows = await query(
     `SELECT ${SUMMARY_COLUMNS} ${FROM} ${whereSql}
-     ORDER BY a.published_at DESC, a.id DESC LIMIT ${limit} OFFSET ${offset}`,
+     ORDER BY ${orderBy} LIMIT ${limit} OFFSET ${offset}`,
     params,
   );
 
@@ -132,8 +134,20 @@ export async function remove(id) {
   await query("DELETE FROM articles WHERE id = ?", [id]);
 }
 
-/** Dipanggil frontend setiap kali artikel dibuka pembaca. */
-export async function addView(slug) {
-  const result = await query("UPDATE articles SET views = views + 1 WHERE slug = ? AND status = 'published'", [slug]);
-  if (result.affectedRows === 0) throw AppError.notFound("Artikel tidak ditemukan");
+/**
+ * Dipanggil frontend saat artikel dibuka pembaca.
+ * - Pengunjung yang sama (IP + browser) dihitung sekali per hari per artikel.
+ * - `unique_views` bertambah hanya untuk pengunjung yang belum pernah membuka artikel ini.
+ */
+export async function addView(slug, { ip, userAgent, isAdmin }) {
+  const [article] = await query("SELECT id FROM articles WHERE slug = ? AND status = 'published'", [slug]);
+  if (!article) throw AppError.notFound("Artikel tidak ditemukan");
+  if (isAdmin) return;
+
+  const visitor = crypto.createHash("sha256").update(`${ip}|${userAgent ?? ""}`).digest("hex");
+  const [seenBefore] = await query("SELECT 1 FROM article_views WHERE article_id = ? AND visitor_hash = ? LIMIT 1", [article.id, visitor]);
+  const insert = await query("INSERT IGNORE INTO article_views (article_id, visitor_hash, viewed_on) VALUES (?, ?, CURDATE())", [article.id, visitor]);
+  if (insert.affectedRows === 0) return; // sudah dihitung hari ini
+
+  await query("UPDATE articles SET views = views + 1, unique_views = unique_views + ? WHERE id = ?", [seenBefore ? 0 : 1, article.id]);
 }

@@ -53,6 +53,7 @@ export const publicListQuerySchema = z.object({
   limit,
   category: z.string().optional(),
   q: z.string().trim().max(100).optional(),
+  sort: z.enum(["latest", "popular"]).default("latest"), // popular = views terbanyak
 });
 
 export const adminListQuerySchema = publicListQuerySchema.extend({

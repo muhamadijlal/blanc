@@ -78,11 +78,13 @@ Format respons:
 | POST | `/api/auth/refresh` | cookie | Tukar refresh token dengan access token baru (token diganti) |
 | POST | `/api/auth/logout` | cookie | Cabut refresh token dan hapus cookie |
 | GET | `/api/auth/me` | login | Profil pengguna |
+| GET | `/api/author` | publik | Nama penulis (dari tabel `users`) + tautan GitHub |
 | GET | `/api/categories` | publik | Daftar kategori |
 | POST / PUT / DELETE | `/api/categories`, `/api/categories/:id` | login | Kelola kategori |
 | GET | `/api/articles?page=&limit=&category=&q=` | publik | Daftar artikel terbit |
 | GET | `/api/articles/:slug` | publik | Detail artikel terbit |
-| POST | `/api/articles/:slug/views` | publik | Tambah hitungan views |
+| POST | `/api/articles/:slug/views` | publik | Catat views. Pengunjung yang sama dihitung sekali per hari; views admin yang login diabaikan |
+| GET | `/api/admin/stats/views?days=30&articleId=` | login | Views per hari (tanpa `articleId` = semua artikel) |
 | GET | `/api/admin/articles?status=&page=&q=` | login | Semua artikel (termasuk draf) |
 | GET / POST / PUT / DELETE | `/api/admin/articles`, `/api/admin/articles/:id` | login | Kelola artikel |
 

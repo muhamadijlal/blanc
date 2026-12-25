@@ -13,7 +13,8 @@ export async function getPublic(req, res) {
 }
 
 export async function addView(req, res) {
-  await articleService.addView(req.valid.params.slug);
+  // Views dari admin yang sedang login tidak dihitung.
+  await articleService.addView(req.valid.params.slug, { ip: req.ip, userAgent: req.get("user-agent"), isAdmin: !!req.user });
   noContent(res);
 }
 

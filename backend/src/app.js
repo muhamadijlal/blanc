@@ -11,7 +11,7 @@ const app = express();
 
 app.use(helmet()); //                       header keamanan standar
 app.use(corsMiddleware); //                 izin akses dari frontend
-app.use(express.json({ limit: "2mb" })); // membaca body JSON
+app.use(express.json({ limit: "10mb" })); // membaca body JSON (isi artikel bisa memuat gambar)
 app.use(cookieParser()); //                 membaca cookie (refresh token)
 app.use("/api", apiLimiter); //             batasi jumlah request
 app.use("/api", routes); //                 semua route
