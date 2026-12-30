@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { EditorContent, useEditor } from "@tiptap/react";
 import type { JSONContent } from "@tiptap/core";
@@ -72,7 +72,8 @@ function Editor({ initial }: { initial: Article | null }) {
 
   const slashKey = useRef<(e: KeyboardEvent) => boolean>(() => false);
   const timer = useRef<number>(undefined);
-  const first = useRef(true);
+  /** nilai terakhir yang sudah diproses; penanda "render pertama" tidak cukup karena StrictMode menjalankan effect dua kali */
+  const seen = useRef({ title, meta, status });
   const { autosaveMs } = useSettings();
   const autosaveRef = useRef(autosaveMs);
   autosaveRef.current = autosaveMs; // ikut berubah bila pengaturan selesai dimuat
@@ -152,7 +153,9 @@ function Editor({ initial }: { initial: Article | null }) {
   // simpan juga saat judul / pengaturan berubah
   useEffect(() => {
     if (!editor) return;
-    if (first.current) { first.current = false; return; }
+    const last = seen.current;
+    if (last.title === title && last.meta === meta && last.status === status) return; // belum ada yang diubah
+    seen.current = { title, meta, status };
     setSaveState("dirty");
     clearTimeout(timer.current);
     if (autosaveRef.current <= 0) return;
@@ -166,10 +169,29 @@ function Editor({ initial }: { initial: Article | null }) {
     return () => window.removeEventListener("pagehide", h);
   }, [editor]);
 
+  // Tinggi kolom judul mengikuti isinya: saat dimuat, judul berubah, lebar layar berubah, atau font selesai dimuat.
+  const fitTitle = useCallback(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, []);
+  useLayoutEffect(fitTitle, [title, fitTitle]);
+  useEffect(() => {
+    void document.fonts.ready.then(fitTitle);
+    window.addEventListener("resize", fitTitle);
+    return () => window.removeEventListener("resize", fitTitle);
+  }, [fitTitle]);
+
   // Slug terisi otomatis dari judul. Berhenti mengikuti judul bila slug diubah manual,
   // atau bila tulisan sudah terbit (mengubah slug akan memutus tautan yang sudah beredar).
   const slugManual = useRef(initial?.status === "published");
-  useEffect(() => { if (!slugManual.current) setMeta((m) => (m.slug === slugify(title) ? m : { ...m, slug: slugify(title) })); }, [title]);
+  const slugTitle = useRef(title); // slug hanya dihitung ulang bila judul benar-benar diubah, bukan saat halaman dimuat
+  useEffect(() => {
+    if (slugTitle.current === title) return;
+    slugTitle.current = title;
+    if (!slugManual.current) setMeta((m) => (m.slug === slugify(title) ? m : { ...m, slug: slugify(title) }));
+  }, [title]);
   const changeMeta = (m: Meta) => {
     if (m.slug !== state.current.meta.slug) slugManual.current = m.slug !== "";
     setMeta(m);
@@ -223,7 +245,7 @@ function Editor({ initial }: { initial: Article | null }) {
           </Select>} />}
 
       <main className="mx-auto w-full max-w-[720px] px-5 pb-40 pt-12 md:px-6 md:pt-20">
-        <textarea ref={titleRef} value={title} rows={1} maxLength={TITLE_MAX} onChange={(e) => { setTitle(e.target.value.replace(/\n/g, " ").slice(0, TITLE_MAX)); e.target.style.height = "auto"; e.target.style.height = `${e.target.scrollHeight}px`; }}
+        <textarea ref={titleRef} value={title} rows={1} maxLength={TITLE_MAX} onChange={(e) => { setTitle(e.target.value.replace(/\n/g, " ").slice(0, TITLE_MAX)); }}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); editor?.commands.focus("start"); } }}
           placeholder="Untitled" spellCheck={false} lang="id" aria-label="Judul tulisan" translate="no"
           className="display block w-full resize-none overflow-hidden bg-transparent text-[2.6rem] outline-none placeholder:text-neutral-300 md:text-6xl" />
