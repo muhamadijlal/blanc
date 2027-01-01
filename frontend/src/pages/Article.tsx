@@ -68,7 +68,7 @@ function Head({ a, tpl }: { a: TArticle; tpl: Template }) {
           <h1 className="display mt-5 text-[clamp(2.5rem,6vw,6rem)]">{a.title}</h1>
           <p className="mt-6 max-w-xl text-lg text-neutral-500 lg:text-xl">{a.excerpt}</p>
         </div>
-        <ImageBox seed={a.seed} src={a.cover} className="aspect-[4/5] sm:aspect-[4/3] lg:aspect-[4/5]" />
+        <ImageBox seed={a.seed} src={a.cover} className="aspect-video" />
       </header>
     );
   return (
@@ -76,7 +76,7 @@ function Head({ a, tpl }: { a: TArticle; tpl: Template }) {
       <nav className="label-mono flex items-center gap-2" aria-label="Breadcrumb"><Link to="/" className="hover:text-neutral-950">Beranda</Link> / <Link to={`/kategori/${a.category}`} className="!text-neutral-950">{a.categoryName}</Link></nav>
       <h1 className="display mt-6 max-w-[18ch] text-[clamp(2.5rem,7vw,6.5rem)] 3xl:text-[8rem]">{a.title}</h1>
       <p className="mt-6 max-w-3xl text-lg text-neutral-500 lg:text-2xl">{a.excerpt}</p>
-      <ImageBox seed={a.seed} src={a.cover} className="mt-10 aspect-[4/3] sm:aspect-[16/9] lg:aspect-[21/9]" />
+      <ImageBox seed={a.seed} src={a.cover} className="mt-10 aspect-video" />
     </header>
   );
 }

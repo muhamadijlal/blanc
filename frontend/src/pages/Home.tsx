@@ -49,7 +49,7 @@ export function Home() {
             <p className="max-w-xl text-lg text-neutral-500 lg:text-xl">{hero.excerpt}</p>
             <Button asChild className="w-fit"><Link to={`/tulisan/${hero.slug}`}>Baca tulisan <ArrowRight className="size-4" /></Link></Button>
           </div>
-          <ImageBox seed={hero.seed} src={hero.cover} className="mt-10 aspect-[4/3] sm:aspect-[16/10] lg:aspect-[21/9]" />
+          <ImageBox seed={hero.seed} src={hero.cover} className="mt-10 aspect-video" />
         </section>
       )}
 
@@ -72,9 +72,9 @@ export function Home() {
               {rest[0] && <CardLarge a={rest[0]} />}
               <div className="flex flex-col gap-8 lg:gap-10">{rest.slice(1, 4).map((a) => <CardRow key={a.id} a={a} />)}</div>
             </div>
-            {/* baris dengan rasio gambar berbeda */}
+            {/* baris tiga kartu */}
             <div className="mt-14 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 lg:items-start">
-              {rest.slice(4, 7).map((a, i) => <CardSmall key={a.id} a={a} tall={i !== 1} />)}
+              {rest.slice(4, 7).map((a) => <CardSmall key={a.id} a={a} />)}
             </div>
           </>
         )}

@@ -6,8 +6,13 @@ import { ASSET_ORIGIN, del, get, getPage, post, put, qs, type PageMeta } from ".
 /** Path gambar dari server ("/uploads/x.jpg") jadi alamat lengkap; alamat lain dibiarkan. */
 export const assetUrl = (src?: string | null) => (src?.startsWith("/uploads/") ? ASSET_ORIGIN + src : src ?? undefined);
 
-/** Unggah gambar ke server, hasilnya path yang disimpan di artikel (cover). */
+/** Dimensi wajib thumbnail artikel (px). Samakan dengan COVER_SIZE di backend/src/services/upload.service.js */
+export const COVER_SIZE = { width: 1280, height: 720 };
+
+/** Unggah gambar ke server, hasilnya path gambar. */
 export const uploadImage = (file: File) => post<{ url: string }>("/admin/uploads", file).then((r) => r.url);
+/** Unggah thumbnail artikel; server menolak bila dimensinya tidak tepat COVER_SIZE. */
+export const uploadCover = (file: File) => post<{ url: string }>("/admin/uploads?for=cover", file).then((r) => r.url);
 
 export interface Author { name: string; github: string | null; githubUrl: string | null; avatar: string | null }
 export interface Category { id: number; slug: string; name: string }

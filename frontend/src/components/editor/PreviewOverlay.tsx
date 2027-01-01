@@ -39,7 +39,7 @@ export function PreviewOverlay({ open, title, meta, content, onClose }: { open: 
                   {meta.category && <div className="label-mono">{nameOf(meta.category)}</div>}
                   <h1 className="display mt-3 text-4xl md:text-6xl">{title || "Tanpa judul"}</h1>
                   {meta.excerpt && <p className="mt-5 text-xl leading-snug text-neutral-500">{meta.excerpt}</p>}
-                  {meta.cover && <img src={assetUrl(meta.cover)} alt="" className="mt-8 w-full rounded-sm" />}
+                  {meta.cover && <img src={assetUrl(meta.cover)} alt="" className="mt-8 aspect-video w-full rounded-sm object-cover" />}
                   <div className="mt-10"><Reader content={content} /></div>
                 </div>
               </article>
