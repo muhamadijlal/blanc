@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion, useScroll, useSpring } from "motion/react";
+import type { JSONContent } from "@tiptap/core";
 import { Link2, List, X } from "lucide-react";
 import { toast } from "sonner";
 import { useSettings } from "@/lib/settings";
@@ -80,6 +81,9 @@ function Head({ a, tpl }: { a: TArticle; tpl: Template }) {
   );
 }
 
+/** ada blok iklan di isi tulisan, termasuk di dalam kolom? */
+const hasAd = (nodes: JSONContent[]): boolean => nodes.some((n) => n.type === "adBlock" || hasAd(n.content ?? []));
+
 export function Article() {
   const { slug = "" } = useParams();
   const [sp] = useSearchParams();
@@ -112,7 +116,7 @@ export function Article() {
   const tplParam = sp.get("template");
   const tpl: Template = tplParam === "hero" || tplParam === "split" || tplParam === "classic" ? tplParam : a.template;
   // Iklan "tengah konten": otomatis di tengah isi tulisan, kecuali penulis sudah menaruh blok iklan sendiri di editor.
-  const hasManualAd = a.body.some((n) => n.type === "adBlock");
+  const hasManualAd = hasAd(a.body);
   const split = !hasManualAd && a.body.length >= 6 ? Math.ceil(a.body.length / 2) : 0;
   const related = (more?.items ?? []).filter((x) => x.id !== a.id).slice(0, 3);
 
@@ -122,7 +126,7 @@ export function Article() {
 
       <Head a={a} tpl={tpl} />
 
-      <div className="wrap mt-10 grid gap-10 lg:mt-16 lg:grid-cols-[220px_minmax(0,1fr)_220px] lg:gap-10 xl:grid-cols-[240px_minmax(0,1fr)_240px] xl:gap-16">
+      <div className="wrap mt-10 grid grid-cols-1 gap-10 lg:mt-16 lg:grid-cols-[220px_minmax(0,1fr)_220px] lg:gap-10 xl:grid-cols-[240px_minmax(0,1fr)_240px] xl:gap-16">
         {/* kiri: penulis (sticky di desktop, di atas di mobile) */}
         <aside className="lg:sticky lg:top-28 lg:self-start">
           <div className="lg:hidden"><AuthorCard a={a} compact /><p className="label-mono mt-4">{fmtDate(a.date)} · {a.readMin} menit baca</p></div>

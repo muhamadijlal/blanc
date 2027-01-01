@@ -3,9 +3,10 @@ import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { TextSelection } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/core";
 import { NodeViewContent, NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
-import { Check, ChevronDown, Copy } from "lucide-react";
+import { Check, ChevronDown, Copy, WrapText } from "lucide-react";
 import { toast } from "sonner";
 import { lowlight } from "@/lib/highlight";
+import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 /** Bahasa yang bisa dipilih: [kode highlight.js, nama yang tampil]. */
@@ -41,6 +42,10 @@ function CodeBlockView({ node, updateAttributes, editor }: NodeViewProps) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const lang = (node.attrs.language as string | null) ?? "plaintext";
+  // Pilihan penulis tersimpan di artikel. Pembaca boleh mengubahnya, tapi hanya untuk tampilannya sendiri.
+  const [readerWrap, setReaderWrap] = useState<boolean | null>(null);
+  const wrap = readerWrap ?? Boolean(node.attrs.wrap);
+  const toggleWrap = () => (editor.isEditable ? updateAttributes({ wrap: !wrap }) : setReaderWrap(!wrap));
   const label = "select-none font-mono text-[11px] text-neutral-400";
 
   const copy = async () => {
@@ -80,11 +85,15 @@ function CodeBlockView({ node, updateAttributes, editor }: NodeViewProps) {
       ) : (
         <span className={`${label} px-2`}>{labelOf(lang)}</span>
       )}
+      <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={toggleWrap} aria-pressed={wrap} aria-label="Bungkus baris panjang" title={wrap ? "Baris panjang dibungkus · klik agar bisa digeser" : "Baris panjang bisa digeser · klik untuk membungkus"}
+        className={cn("inline-flex size-6 items-center justify-center rounded hover:bg-white/10 hover:text-neutral-200", wrap ? "bg-white/15 text-neutral-100" : "text-neutral-400")}>
+        <WrapText className="size-3.5" aria-hidden />
+      </button>
       <button type="button" onClick={copy} aria-label={copied ? "Kode disalin" : "Salin kode"} className="inline-flex size-6 items-center justify-center rounded text-neutral-400 hover:bg-white/10 hover:text-neutral-200">
         {copied ? <Check className="size-3.5 text-emerald-400" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
       </button>
       </div>
-      <pre className="code-block" translate="no"><NodeViewContent as="code" /></pre>
+      <pre className={cn("code-block", wrap && "is-wrapped")} translate="no"><NodeViewContent as="code" /></pre>
     </NodeViewWrapper>
   );
 }
@@ -137,6 +146,17 @@ function shiftLines(editor: Editor, change: (line: string) => string) {
 
 /** Blok kode dengan pilihan bahasa di pojok kanan atas. Bahasa bawaan: teks biasa (tanpa tebakan warna). */
 export const CodeBlock = CodeBlockLowlight.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      /** true = baris panjang dibungkus, false = digeser ke samping */
+      wrap: {
+        default: false,
+        parseHTML: (el) => el.hasAttribute("data-wrap"),
+        renderHTML: (attrs) => (attrs.wrap ? { "data-wrap": "" } : {}),
+      },
+    };
+  },
   addNodeView: () => ReactNodeViewRenderer(CodeBlockView),
   addKeyboardShortcuts() {
     return { ...this.parent?.(), Tab: () => indent(this.editor), "Shift-Tab": () => outdent(this.editor) };

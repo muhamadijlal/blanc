@@ -24,7 +24,7 @@ Platform blog pribadi dengan situs pembaca yang tenang dan dasbor *Blanc Studio*
 
 | | Fitur | Keterangan |
 |---|---|---|
-| ✍️ | **Editor blok** | Tiptap dengan slash menu, handle blok yang bisa diseret, toolbar kanvas, callout, galeri, slider, embed, referensi, dan blok kode berwarna ala VS Code. |
+| ✍️ | **Editor blok** | Tiptap dengan slash menu, handle blok yang bisa diseret, toolbar kanvas, bagian dua kolom, tabel, badge berwarna, callout, galeri, slider, embed, referensi, dan blok kode berwarna ala VS Code. |
 | 💾 | **Simpan otomatis** | Draf tersimpan setelah beberapa detik tidak mengetik. Jedanya bisa diatur di pengaturan admin. |
 | 👁️ | **Pratinjau** | Lihat tulisan seperti pembaca, dalam tampilan desktop atau mobile. |
 | 🗂️ | **Tabel artikel** | Checkbox, sortir, aksi massal, badge status berwarna, dan pagination. |

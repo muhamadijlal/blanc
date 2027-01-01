@@ -83,6 +83,8 @@
 .tiptap strong { font-weight: 650; color: var(--color-neutral-950); }
 .tiptap a { text-decoration: underline; text-decoration-color: var(--color-neutral-400); text-underline-offset: 4px; cursor: pointer; }
 .tiptap mark { background: var(--color-neutral-200); color: inherit; padding: 0 .15em; border-radius: 2px; }
+.tiptap .badge { padding: .2em .65em; border-radius: 999px; font-family: var(--font-sans); font-size: .78em; font-weight: 600; letter-spacing: 0; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.tiptap .badge :is(strong, a, mark) { color: inherit; }
 .tiptap blockquote { border-left: 4px solid var(--color-neutral-950); padding-left: 1.25rem; font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; line-height: 1.3; letter-spacing: -0.02em; color: var(--color-neutral-950); }
 .tiptap blockquote p { margin: 0; }
 .tiptap ul, .tiptap ol { padding-left: 1.4em; }
@@ -96,14 +98,40 @@
 .tiptap ul[data-type="taskList"] li > label input { width: 1rem; height: 1rem; accent-color: var(--color-neutral-950); }
 .tiptap ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--color-neutral-400); text-decoration: line-through; }
 .tiptap hr { border: 0; border-top: 1px solid var(--color-neutral-300); margin: 2.2em 0; }
-.tiptap code { font-family: var(--font-mono); font-size: .86em; background: var(--color-neutral-100); padding: .15em .4em; border-radius: 4px; }
+/* latar transparan: selalu lebih gelap dari latar di belakangnya (halaman putih, Catatan, judul tabel) */
+.tiptap code { font-family: var(--font-mono); font-size: .86em; color: var(--color-neutral-950); background: rgb(0 0 0 / .11); padding: .15em .4em; border-radius: 4px; }
 .tiptap pre { padding: 1.1rem 1.25rem; border-radius: 6px; overflow-x: auto; font-size: 14.5px; line-height: 1.6; }
 .tiptap pre.code-block { margin: 0; padding-top: 2.4rem; } /* ruang untuk pilihan bahasa di pojok kanan atas */
+/* !important: Tiptap memasang white-space: pre-wrap secara inline pada isi blok kode */
+.tiptap pre.code-block, .tiptap pre.code-block code { white-space: pre !important; overflow-wrap: normal; }
+.tiptap pre.code-block.is-wrapped, .tiptap pre.code-block.is-wrapped code { white-space: pre-wrap !important; overflow-wrap: anywhere; }
+.tiptap pre.code-block { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .25) transparent; }
 .tiptap pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
 .tiptap p.is-empty::before, .tiptap h1.is-empty::before, .tiptap h2.is-empty::before, .tiptap h3.is-empty::before {
   content: attr(data-placeholder); float: left; height: 0; pointer-events: none; color: var(--color-neutral-300); font-weight: 400;
 }
 .tiptap .ProseMirror-selectednode, .tiptap [data-drag-handle], .tiptap figure, .tiptap figure img { outline: none !important; }
+/* bagian dua kolom: otomatis bertumpuk bila ruangnya sempit (mobile) */
+.tiptap .columns-block { display: flex; flex-wrap: wrap; gap: 1.75rem 2rem; margin-block: 1.8em; }
+.tiptap[contenteditable="true"] :is(.columns-block, .tableWrapper) { margin-top: 3.25rem; } /* ruang untuk BlockTools supaya tidak menutupi teks di atasnya */
+.tiptap .column { flex: 1 1 240px; min-width: 0; }
+.tiptap .column > * + * { margin-top: 1.1em; }
+.tiptap .column > :first-child, .tiptap .column > .react-renderer:first-child > * { margin-top: 0; }
+.tiptap .column h1 { font-size: 2rem; }
+.tiptap .column h2 { font-size: 1.6rem; }
+.tiptap .column h3 { font-size: 1.25rem; }
+.tiptap :is(.column, td, th) figure { margin-inline: 0; } /* gambar "wide/full" tidak boleh keluar dari kolom */
+.tiptap[contenteditable="true"] .column { outline: 1px dashed var(--color-neutral-200); outline-offset: .5rem; border-radius: 2px; }
+
+/* tabel: bisa digeser ke samping bila lebih lebar dari artikel */
+.tiptap .tableWrapper { overflow-x: auto; margin-block: 1.8em; }
+.tiptap table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .85em; line-height: 1.5; }
+.tiptap :is(td, th) { position: relative; padding: .6em .8em; border: 1px solid var(--color-neutral-200); text-align: left; vertical-align: top; }
+.tiptap th { background: var(--color-neutral-100); font-weight: 650; color: var(--color-neutral-950); }
+.tiptap :is(td, th) > * + * { margin-top: .5em; }
+.tiptap .selectedCell::after { content: ""; position: absolute; inset: 0; background: rgb(0 0 0 / .07); pointer-events: none; }
+.tiptap .column-resize-handle { position: absolute; top: 0; right: -1px; bottom: 0; width: 2px; background: var(--color-neutral-950); pointer-events: none; }
+.tiptap.resize-cursor { cursor: col-resize; }
 .tiptap .ProseMirror-gapcursor::after { border-top-color: var(--color-neutral-950); }
 .ProseMirror-dropcursor { background: var(--color-neutral-950) !important; height: 2px !important; }
 .editor-focus [data-fade] { opacity: .0; transition: opacity .4s; pointer-events: none; }

@@ -66,7 +66,7 @@ export function EditorToolbar({ editor, saveState, words, onPreview, onSettings,
           </DropdownMenu>
           <Sep />
           <Tool label="Urungkan (Ctrl+Z)" disabled={!editor.can().undo()} onClick={() => c().undo().run()}><Undo2 className="size-4" /></Tool>
-          <Tool label="Ulangi (Ctrl+Shift+Z)" disabled={!editor.can().redo()} onClick={() => c().redo().run()}><Redo2 className="size-4" /></Tool>
+          <Tool label="Ulangi (Ctrl+Y)" disabled={!editor.can().redo()} onClick={() => c().redo().run()}><Redo2 className="size-4" /></Tool>
           <DropdownMenu>
             <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="ml-1 shrink-0 gap-1 px-2.5 text-sm font-normal">{style}<ChevronDown className="size-3.5 text-neutral-400" /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="start" sideOffset={8} className="min-w-44 p-1.5">

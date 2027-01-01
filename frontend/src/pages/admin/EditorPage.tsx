@@ -13,6 +13,8 @@ import { editorExtensions } from "@/components/editor/extensions";
 import { SlashMenu } from "@/components/editor/SlashMenu";
 import { BubbleToolbar } from "@/components/editor/BubbleToolbar";
 import { EditorToolbar } from "@/components/editor/EditorToolbar";
+import { BadgeTools } from "@/components/editor/BadgeTools";
+import { BlockTools } from "@/components/editor/BlockTools";
 import { BlockHandle } from "@/components/editor/BlockHandle";
 import { SettingsSheet, type Meta } from "@/components/editor/SettingsSheet";
 import { PreviewOverlay } from "@/components/editor/PreviewOverlay";
@@ -210,6 +212,14 @@ function Editor({ initial }: { initial: Article | null }) {
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); saveNow(); }
       else if (mod && e.key.toLowerCase() === "k" && editor?.isFocused) { e.preventDefault(); window.dispatchEvent(new Event("blanc:link")); }
+      else if (mod && !e.altKey && ["z", "y"].includes(e.key.toLowerCase())) {
+        // Di dalam editor dan kolom isian, undo/redo sudah ditangani sendiri. Ini untuk saat fokus ada di luar, mis. setelah klik tombol.
+        const el = e.target as HTMLElement;
+        if (!editor || e.defaultPrevented || el.isContentEditable || el.closest("input, textarea, select") || document.querySelector("[role=dialog]")) return;
+        e.preventDefault();
+        const redo = e.key.toLowerCase() === "y" || e.shiftKey;
+        if (redo) editor.chain().focus().redo().run(); else editor.chain().focus().undo().run();
+      }
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
@@ -259,6 +269,8 @@ function Editor({ initial }: { initial: Article | null }) {
           <BubbleToolbar editor={editor} />
           <SlashMenu editor={editor} keyRef={slashKey} />
           <BlockHandle editor={editor} />
+          <BlockTools editor={editor} />
+          <BadgeTools editor={editor} />
         </>
       )}
       <PublishDialog open={confirmOpen} meta={meta} hasBody={words > 0} busy={publishing} onChange={setMeta} onConfirm={confirmPublish} onClose={() => setConfirmOpen(false)} />

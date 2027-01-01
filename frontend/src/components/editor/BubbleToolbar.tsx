@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import type { Editor } from "@tiptap/core";
-import { Bold, Check, Code, Heading1, Heading2, Heading3, Highlighter, Italic, Link2, Quote, Strikethrough, Underline, X } from "lucide-react";
+import { CellSelection } from "@tiptap/pm/tables";
+import { Bold, Check, Code, Heading1, Heading2, Heading3, Highlighter, Italic, Link2, Quote, Strikethrough, Tag, Underline, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface Pos { left: number; top: number }
@@ -20,7 +21,7 @@ export function BubbleToolbar({ editor }: { editor: Editor }) {
       force((n) => n + 1);
       const { from, to, empty } = editor.state.selection;
       const sel = editor.state.selection as unknown as { node?: unknown };
-      if (empty || sel.node || !editor.isEditable || !editor.view.hasFocus() && !linkMode) { if (!linkMode) setPos(null); return; }
+      if (empty || sel.node || editor.state.selection instanceof CellSelection || !editor.isEditable || !editor.view.hasFocus() && !linkMode) { if (!linkMode) setPos(null); return; }
       const a = editor.view.coordsAtPos(from), b = editor.view.coordsAtPos(to);
       setPos({ left: (a.left + b.right) / 2, top: Math.min(a.top, b.top) });
     };
@@ -45,7 +46,7 @@ export function BubbleToolbar({ editor }: { editor: Editor }) {
     setLinkMode(false); setUrl("");
   };
 
-  const W = linkMode ? 320 : 380;
+  const W = linkMode ? 320 : 414;
   const left = pos ? Math.max(W / 2 + 8, Math.min(pos.left, window.innerWidth - W / 2 - 8)) : 0;
   const flip = pos ? pos.top < 70 : false;
 
@@ -79,6 +80,7 @@ export function BubbleToolbar({ editor }: { editor: Editor }) {
               <Btn label="Tautan (Ctrl+K)" active={editor.isActive("link")} on={() => { setUrl(editor.getAttributes("link").href ?? ""); setLinkMode(true); }}><Link2 className="size-4" /></Btn>
               <Btn label="Kode" active={editor.isActive("code")} on={() => c().toggleCode().run()}><Code className="size-4" /></Btn>
               <Btn label="Sorot" active={editor.isActive("highlight")} on={() => c().toggleHighlight().run()}><Highlighter className="size-4" /></Btn>
+              <Btn label="Badge berwarna" active={editor.isActive("badge")} on={() => c().toggleBadge().run()}><Tag className="size-4" /></Btn>
               <Sep />
               <Btn label="Judul 1" active={editor.isActive("heading", { level: 1 })} on={() => c().toggleHeading({ level: 1 }).run()}><Heading1 className="size-4" /></Btn>
               <Btn label="Judul 2" active={editor.isActive("heading", { level: 2 })} on={() => c().toggleHeading({ level: 2 }).run()}><Heading2 className="size-4" /></Btn>

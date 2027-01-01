@@ -10,10 +10,12 @@ const textOf = (n: JSONContent): string => (n.text ?? "") + (n.content ?? []).ma
 /** Daftar isi dari heading level 2 dan 3 pada isi artikel. Id dibuat berurutan: bagian-1, bagian-2, ... */
 export const buildToc = (nodes: JSONContent[]): TocItem[] => {
   const items: TocItem[] = [];
-  for (const n of nodes) {
+  const visit = (n: JSONContent) => {
     const level = n.attrs?.level;
     if (n.type === "heading" && (level === 2 || level === 3)) items.push({ id: `bagian-${items.length + 1}`, text: textOf(n), level });
-  }
+    else n.content?.forEach(visit); // heading di dalam kolom, callout, dst.
+  };
+  nodes.forEach(visit);
   return items;
 };
 
@@ -24,7 +26,7 @@ export function useHeadingIds(container: React.RefObject<HTMLElement | null>, it
     const el = container.current;
     if (!el || items.length === 0) return;
     const assign = () => {
-      const heads = el.querySelectorAll("h2, h3");
+      const heads = el.querySelectorAll(".tiptap :is(h2, h3):not([contenteditable=false])");
       if (heads.length < items.length) return;
       heads.forEach((h, i) => { if (items[i]) h.id = items[i].id; });
       setReady(true);
